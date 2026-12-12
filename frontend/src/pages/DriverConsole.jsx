@@ -217,7 +217,7 @@ export default function DriverConsole() {
             </div>
           </div>
           
-          <div className="relative flex-1 bg-black flex items-center justify-center">
+          <div className="video-surface relative flex-1 bg-black flex items-center justify-center">
             <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-80 mix-blend-screen"></video>
             <canvas ref={canvasRef} className="hidden"></canvas>
             

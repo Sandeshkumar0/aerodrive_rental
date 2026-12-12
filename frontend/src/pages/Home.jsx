@@ -1,183 +1,29 @@
-import { motion } from 'framer-motion';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ShieldCheck, Fingerprint, KeySquare, Eye, CarFront } from 'lucide-react';
-import GlowCard from '../components/GlowCard';
-import AnimatedCounter from '../components/AnimatedCounter';
-
+import { motion, useScroll, useReducedMotion, useMotionValueEvent } from 'framer-motion';
+import { ArrowUpRight, ArrowDown, ScanFace, KeyRound, Gauge } from 'lucide-react';
+import { apiUrl } from '../api';
+import './Journey.css';
+const CarScene = lazy(() => import('../components/CarScene'));
+const chapters = ['The arrival', 'Room to move', 'A familiar face', 'Your digital key', 'The road ahead'];
 export default function Home() {
-  return (
-    <div className="w-full">
-      {/* Hero Section */}
-      <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20">
-        <div className="absolute inset-0 mesh-bg opacity-80"></div>
-        
-        {/* Animated Orbs */}
-        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-500/30 rounded-full blur-[128px] animate-blob mix-blend-screen"></div>
-        <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-violet-500/30 rounded-full blur-[128px] animate-blob mix-blend-screen animation-delay-2000"></div>
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/20 rounded-full blur-[128px] animate-blob mix-blend-screen animation-delay-4000"></div>
-
-        {/* Noise overlay */}
-        <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }}></div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-          >
-            <h1 className="text-6xl md:text-8xl font-black font-display tracking-tighter mb-6 leading-tight">
-              Drive the <span className="text-gradient">Future.</span>
-            </h1>
-            <p className="mt-4 text-xl md:text-2xl text-zinc-400 max-w-3xl mx-auto mb-10 font-light">
-              A car rental prototype with a sample fleet and simulated verification and driver monitoring. For demonstration only; do not submit real identity documents.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
-              <Link to="/fleet">
-                <button className="w-full sm:w-auto relative group overflow-hidden bg-emerald-500 text-slate-950 font-bold px-8 py-4 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-[0_0_30px_rgba(16,185,129,0.3)]">
-                  <span className="relative z-10 text-lg">Explore Fleet</span>
-                  <div className="absolute inset-0 h-full w-full bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-shimmer z-0"></div>
-                </button>
-              </Link>
-              <a href="#how-it-works">
-                <button className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/20 text-white font-medium hover:bg-white/5 transition-colors text-lg">
-                  How It Works
-                </button>
-              </a>
-            </div>
-          </motion.div>
-        </div>
-
-        <motion.div 
-          animate={{ y: [0, 10, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 text-zinc-500"
-        >
-          <ChevronDown className="w-8 h-8" />
-        </motion.div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="bg-slate-900/50 border-y border-white/5 py-12 relative z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <AnimatedCounter value={9} text="Sample Vehicles" />
-            <AnimatedCounter value={0} text="Real Vehicles" />
-            <AnimatedCounter value={0} text="Live Verifications" />
-            <AnimatedCounter value={1} text="Prototype Demo" />
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section id="how-it-works" className="py-32 relative z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-20">
-            <h2 className="text-4xl md:text-5xl font-black font-display tracking-tight text-white mb-4">Seamless Journey</h2>
-            <p className="text-xl text-zinc-400">Four steps from screen to street.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-            {/* Connector Line */}
-            <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-emerald-500/0 via-emerald-500/50 to-emerald-500/0 -translate-y-1/2 z-0"></div>
-
-            {[
-              { icon: CarFront, title: "Browse Fleet", desc: "Select from our premium catalog." },
-              { icon: Fingerprint, title: "Identity Demo", desc: "Simulated identity verification." },
-              { icon: KeySquare, title: "OTP Unlock", desc: "Example OTP flow." },
-              { icon: Eye, title: "Driver Demo", desc: "Simulated driver alerts." }
-            ].map((step, index) => (
-              <div key={index} className="relative z-10">
-                <GlowCard className="h-full text-center flex flex-col items-center">
-                  <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-center mb-6 shadow-xl">
-                    <step.icon className="w-8 h-8 text-emerald-400" />
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Step {index + 1}</h3>
-                  <h4 className="text-lg font-semibold text-emerald-400 mb-2">{step.title}</h4>
-                  <p className="text-zinc-400">{step.desc}</p>
-                </GlowCard>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* USP Section */}
-      <section className="py-24 bg-slate-900/30 relative z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div>
-              <h2 className="text-4xl md:text-5xl font-black font-display tracking-tight text-white mb-8 leading-tight">
-                Engineering <br/> <span className="text-gradient">Trust & Safety</span>
-              </h2>
-              <div className="space-y-8">
-                <div className="flex space-x-4">
-                  <div className="flex-shrink-0 mt-1"><Fingerprint className="w-6 h-6 text-emerald-400"/></div>
-                  <div>
-                    <h4 className="text-xl font-bold text-white">Identity Verification Demo</h4>
-                    <p className="text-zinc-400 mt-1">Identity and face matching are simulated. Do not submit real identity documents.</p>
-                  </div>
-                </div>
-                <div className="flex space-x-4">
-                  <div className="flex-shrink-0 mt-1"><KeySquare className="w-6 h-6 text-emerald-400"/></div>
-                  <div>
-                    <h4 className="text-xl font-bold text-white">OTP Demo</h4>
-                    <p className="text-zinc-400 mt-1">A prototype booking flow; it does not unlock a real vehicle.</p>
-                  </div>
-                </div>
-                <div className="flex space-x-4">
-                  <div className="flex-shrink-0 mt-1"><Eye className="w-6 h-6 text-emerald-400"/></div>
-                  <div>
-                    <h4 className="text-xl font-bold text-white">Drowsiness Demo</h4>
-                    <p className="text-zinc-400 mt-1">Alerts are simulated and must not be used for driving safety.</p>
-                  </div>
-                </div>
-                <div className="flex space-x-4">
-                  <div className="flex-shrink-0 mt-1"><ShieldCheck className="w-6 h-6 text-emerald-400"/></div>
-                  <div>
-                    <h4 className="text-xl font-bold text-white">Telematics Demo</h4>
-                    <p className="text-zinc-400 mt-1">A simulated dashboard demonstrating alert displays.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="relative perspective-1000">
-              <motion.div 
-                whileHover={{ rotateY: -5, rotateX: 5 }}
-                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className="transform-style-3d"
-              >
-                <div className="rounded-3xl border border-white/10 overflow-hidden relative shadow-2xl">
-                  <img src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Tesla Interior HUD" className="w-full h-auto opacity-80" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
-                  <div className="absolute bottom-6 left-6 right-6">
-                     <div className="glass-panel p-4 rounded-xl border-emerald-500/30 flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse-glow"></div>
-                          <span className="text-emerald-400 font-bold uppercase tracking-wider text-sm">Prototype</span>
-                        </div>
-                        <span className="text-white font-mono">Demo only</span>
-                     </div>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Trust Strip */}
-      <section className="py-12 border-t border-white/5 relative z-20">
-         <div className="max-w-7xl mx-auto px-4 text-center">
-            <p className="text-zinc-500 text-sm uppercase tracking-widest font-semibold mb-8">Prototype technology</p>
-            <div className="flex flex-wrap justify-center gap-12 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-               <div className="text-2xl font-display font-bold text-white">React <span className="font-light text-zinc-400">UI</span></div>
-               <div className="text-2xl font-display font-bold text-white">Django <span className="font-light text-zinc-400">API</span></div>
-               <div className="text-2xl font-display font-bold text-white">PostgreSQL <span className="font-light text-zinc-400">Database</span></div>
-               <div className="text-2xl font-display font-bold text-white">Simulated <span className="font-light text-zinc-400">Monitoring</span></div>
-            </div>
-         </div>
-      </section>
-    </div>
-  );
+  const target = useRef(null);
+  const reduced = useReducedMotion();
+  const {scrollYProgress} = useScroll({target,offset:['start start','end end']});
+  const [chapter,setChapter] = useState(0);
+  const [fleet,setFleet] = useState([]);
+  const [failed,setFailed] = useState(false);
+  const [selected,setSelected] = useState(0);
+  useMotionValueEvent(scrollYProgress,'change',p=>setChapter(Math.min(4,Math.floor(p*5))));
+  useEffect(()=>{ const controller = new AbortController(); fetch(apiUrl('/api/cars/'),{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(setFleet).catch(e=>{if(e.name!=='AbortError')setFailed(true);});return ()=>controller.abort();},[]);
+  const car = fleet[selected];
+  return <div className="journey" ref={target}>
+    <div className="journey-stage" aria-hidden="true"><Suspense fallback={<div className="scene-fallback">Preparing the studio…</div>}><CarScene progress={scrollYProgress} reduced={reduced}/></Suspense><span className="studio-caption">FERRARI 458 ITALIA / DESIGN SHOWCASE</span></div>
+    <nav className="chapter-nav" aria-label="Experience chapters">{chapters.map((name,i)=><a key={name} aria-label={name} href={`#chapter-${i}`} aria-current={chapter===i?'step':undefined}><span>0{i+1}</span><em>{name}</em></a>)}</nav>
+    <section className="journey-chapter intro" id="chapter-0"><div className="chapter-copy"><p className="eyebrow">THE AERODRIVE EXPERIENCE — VOL. 01</p><motion.h1 initial={{opacity:0,y:reduced?0:25}} animate={{opacity:1,y:0}} transition={{duration:0.8}}>The journey.<br/><i>Reimagined.</i></motion.h1><p className="lede">A little more freedom.<br/>A different point of view.</p><Link className="journey-button" to="/fleet">Find your drive <ArrowUpRight size={18}/></Link><a className="scroll-cue" href="#chapter-1"><ArrowDown size={16}/> Scroll to discover</a></div><div className="edition">01 / 05 <span>DESIGNED TO MOVE YOU</span></div></section>
+    <section className="journey-chapter" id="chapter-1"><div className="chapter-copy"><p className="eyebrow">01 — MAKE YOURSELF AT HOME</p><h2>Space for<br/><i>your people.</i></h2><p className="lede">A closer look. Your next story begins.</p><div className="vehicle-details"><label htmlFor="journey-car">EXPLORE THE SAMPLE FLEET</label><select id="journey-car" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{fleet.map((c,i)=><option value={i} key={c.id}>{c.make} {c.model}</option>)}</select>{car?<><strong>{car.price_per_day}<small> / day · listed rate</small></strong><p>{car.horsepower} HP <span> / </span> {car.range_miles} mi range</p></>:<p>{failed?'Fleet unavailable. Please try the fleet page.':'Loading current rates…'}</p>}<p className="fine-print">The Ferrari is a visual showcase, not the selected rental vehicle. Confirm actual seating before booking.</p></div><Link to="/fleet" className="text-link">View vehicle details <ArrowUpRight size={16}/></Link></div></section>
+    <section className="journey-chapter" id="chapter-2"><div className="chapter-copy"><p className="eyebrow">02 — THE HUMAN CONNECTION</p><h2>A familiar<br/><i>face.</i></h2><p className="lede">An introduction to a simpler arrival.</p><div className="face-demo"><ScanFace size={80} strokeWidth={0.8}/><motion.div className="scan-line" animate={reduced?{}:{top:['15%','85%','15%']}} transition={{duration:4,repeat:Infinity,ease:'linear'}}/><span>IDENTITY DEMONSTRATION</span></div><p className="fine-print">Simulated verification. No camera access or identity documents are required for this demonstration.</p></div></section>
+    <section className="journey-chapter" id="chapter-3"><div className="chapter-copy"><p className="eyebrow">03 — ONE SMALL MOMENT</p><h2>Six digits.<br/><i>New possibilities.</i></h2><div className="otp-demo" aria-label="Example OTP 482196">{'482196'.split('').map((n,i)=><motion.span key={i} initial={{opacity:0.2}} whileInView={{opacity:1}} transition={{delay:reduced?0:i*0.15}}>{n}</motion.span>)}</div><p className="demo-status"><KeyRound size={16}/> Unlock sequence · demonstration</p><p className="fine-print">Illustrative code only. This prototype does not unlock a real vehicle. Booking OTPs use the existing reservation flow; email delivery requires configuration.</p><Link to="/reservations" className="text-link">Your reservations <ArrowUpRight size={16}/></Link></div></section>
+    <section className="journey-chapter finale" id="chapter-4"><div className="chapter-copy"><p className="eyebrow">04 — THE ROAD AHEAD</p><h2>Stay present.<br/><i>Enjoy the drive.</i></h2><div className="driver-display"><Gauge size={28}/><span>DRIVER DEMO</span><div><b>ATTENTION</b><span>Simulated alert</span></div><div><b>DISTRACTION</b><span>Example warning</span></div></div><p className="fine-print">Monitoring and alerts are simulated. This is not a driving-safety system.</p><Link className="journey-button" to="/fleet">Explore the fleet <ArrowUpRight size={18}/></Link></div><div className="edition">05 / 05 <span>YOUR NEXT CHAPTER STARTS HERE</span></div></section>
+  </div>;
 }

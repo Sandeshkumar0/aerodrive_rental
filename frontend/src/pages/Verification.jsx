@@ -288,7 +288,7 @@ export default function Verification() {
 
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
                     <h3 className="text-xl font-bold text-white mb-4 flex items-center"><Camera className="w-5 h-5 mr-2 text-emerald-400" /> Current Driver</h3>
-                    <div className="relative w-full h-64 bg-black rounded-xl overflow-hidden mb-4 border border-white/10">
+                    <div className="video-surface relative w-full h-64 bg-black rounded-xl overflow-hidden mb-4 border border-white/10">
                       {selfieUrl ? (
                         <IKImage src={selfieUrl} alt="Current driver" className="w-full h-full object-cover" />
                       ) : (
