@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogIn, UserPlus } from 'lucide-react';
@@ -20,7 +21,7 @@ export default function AuthPage({ mode }) {
     setLoading(true);
 
     try {
-      const res = await fetch(`/api/auth/${isSignup ? 'register' : 'login'}/`, {
+      const res = await fetch(apiUrl(`/api/auth/${isSignup ? 'register' : 'login'}/`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, phone, password })

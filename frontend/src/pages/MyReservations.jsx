@@ -1,9 +1,10 @@
+import { apiUrl } from '../api';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Calendar, Navigation, ShieldCheck } from 'lucide-react';
 import { IKImage } from 'imagekitio-react';
-import { getStoredAuth } from '../auth';
+import { authHeaders, getStoredAuth } from '../auth';
 
 const getStoredUser = () => {
   return getStoredAuth().user;
@@ -25,7 +26,7 @@ export default function MyReservations() {
   useEffect(() => {
     if (!user) return;
 
-    fetch(`/api/reservations/${user.id}/`)
+    fetch(apiUrl(`/api/reservations/${user.id}/`), { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         setReservations(data);
@@ -37,8 +38,8 @@ export default function MyReservations() {
   return (
     <div className="w-full min-h-screen pt-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       <motion.h1
-        initial= opacity: 0, y: -20 
-        animate= opacity: 1, y: 0 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
         className="text-4xl md:text-5xl font-black font-display tracking-tight text-white mb-10"
       >
         My <span className="text-emerald-500">Reservations</span>
@@ -65,9 +66,9 @@ export default function MyReservations() {
             return (
               <motion.div
                 key={res.id}
-                initial= opacity: 0, y: 20 
-                animate= opacity: 1, y: 0 
-                transition= delay: idx * 0.1 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.1 }}
                 className="bg-slate-900 border border-white/10 rounded-3xl overflow-hidden group hover:border-emerald-500/50 transition-colors"
               >
                 <div className="h-48 overflow-hidden relative">

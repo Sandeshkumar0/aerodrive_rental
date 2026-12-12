@@ -77,3 +77,8 @@ class AadhaarRecord(models.Model):
 
     def __str__(self):
         return self.name
+
+class RentalDocument(models.Model):
+    """Rental records stored in the application's relational database."""
+    collection = models.CharField(max_length=32, db_index=True)
+    data = models.JSONField()

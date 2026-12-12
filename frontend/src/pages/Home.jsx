@@ -29,7 +29,7 @@ export default function Home() {
               Drive the <span className="text-gradient">Future.</span>
             </h1>
             <p className="mt-4 text-xl md:text-2xl text-zinc-400 max-w-3xl mx-auto mb-10 font-light">
-              AeroDrive combines Edge-AI safety, Aadhaar biometrics, and real-time telematics into one seamless rental experience.
+              A car rental prototype with a sample fleet and simulated verification and driver monitoring. For demonstration only; do not submit real identity documents.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
               <Link to="/fleet">
@@ -60,10 +60,10 @@ export default function Home() {
       <section className="bg-slate-900/50 border-y border-white/5 py-12 relative z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <AnimatedCounter value={2400} text="Vehicles" suffix="+" />
-            <AnimatedCounter value={99.8} text="Safety Score" suffix="%" />
-            <AnimatedCounter value={3} text="Verification" prefix="<" suffix="s" />
-            <AnimatedCounter value={0} text="Hidden Fees" prefix="₹" />
+            <AnimatedCounter value={9} text="Sample Vehicles" />
+            <AnimatedCounter value={0} text="Real Vehicles" />
+            <AnimatedCounter value={0} text="Live Verifications" />
+            <AnimatedCounter value={1} text="Prototype Demo" />
           </div>
         </div>
       </section>
@@ -82,9 +82,9 @@ export default function Home() {
 
             {[
               { icon: CarFront, title: "Browse Fleet", desc: "Select from our premium catalog." },
-              { icon: Fingerprint, title: "Aadhaar + Face", desc: "Instant biometric verification." },
-              { icon: KeySquare, title: "OTP Unlock", desc: "Digital key sent to your phone." },
-              { icon: Eye, title: "AI Monitors", desc: "Real-time safety telematics." }
+              { icon: Fingerprint, title: "Identity Demo", desc: "Simulated identity verification." },
+              { icon: KeySquare, title: "OTP Unlock", desc: "Example OTP flow." },
+              { icon: Eye, title: "Driver Demo", desc: "Simulated driver alerts." }
             ].map((step, index) => (
               <div key={index} className="relative z-10">
                 <GlowCard className="h-full text-center flex flex-col items-center">
@@ -113,29 +113,29 @@ export default function Home() {
                 <div className="flex space-x-4">
                   <div className="flex-shrink-0 mt-1"><Fingerprint className="w-6 h-6 text-emerald-400"/></div>
                   <div>
-                    <h4 className="text-xl font-bold text-white">Aadhaar Biometric Gate</h4>
-                    <p className="text-zinc-400 mt-1">Face matched against government ID in under 3 seconds using our proprietary Siamese CNN model.</p>
+                    <h4 className="text-xl font-bold text-white">Identity Verification Demo</h4>
+                    <p className="text-zinc-400 mt-1">Identity and face matching are simulated. Do not submit real identity documents.</p>
                   </div>
                 </div>
                 <div className="flex space-x-4">
                   <div className="flex-shrink-0 mt-1"><KeySquare className="w-6 h-6 text-emerald-400"/></div>
                   <div>
-                    <h4 className="text-xl font-bold text-white">OTP Physical Unlock</h4>
-                    <p className="text-zinc-400 mt-1">One-time code sent to your verified phone for instant, keyless car access.</p>
+                    <h4 className="text-xl font-bold text-white">OTP Demo</h4>
+                    <p className="text-zinc-400 mt-1">A prototype booking flow; it does not unlock a real vehicle.</p>
                   </div>
                 </div>
                 <div className="flex space-x-4">
                   <div className="flex-shrink-0 mt-1"><Eye className="w-6 h-6 text-emerald-400"/></div>
                   <div>
-                    <h4 className="text-xl font-bold text-white">Edge-AI Drowsiness Guard</h4>
-                    <p className="text-zinc-400 mt-1">On-device CNN continuously monitors eye closure and road attention, alerting you before danger strikes.</p>
+                    <h4 className="text-xl font-bold text-white">Drowsiness Demo</h4>
+                    <p className="text-zinc-400 mt-1">Alerts are simulated and must not be used for driving safety.</p>
                   </div>
                 </div>
                 <div className="flex space-x-4">
                   <div className="flex-shrink-0 mt-1"><ShieldCheck className="w-6 h-6 text-emerald-400"/></div>
                   <div>
-                    <h4 className="text-xl font-bold text-white">Live Telematics HUD</h4>
-                    <p className="text-zinc-400 mt-1">In-vehicle dashboard showing AI alerts, speed, and safety scores in real time.</p>
+                    <h4 className="text-xl font-bold text-white">Telematics Demo</h4>
+                    <p className="text-zinc-400 mt-1">A simulated dashboard demonstrating alert displays.</p>
                   </div>
                 </div>
               </div>
@@ -154,9 +154,9 @@ export default function Home() {
                      <div className="glass-panel p-4 rounded-xl border-emerald-500/30 flex items-center justify-between">
                         <div className="flex items-center space-x-3">
                           <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse-glow"></div>
-                          <span className="text-emerald-400 font-bold uppercase tracking-wider text-sm">System Active</span>
+                          <span className="text-emerald-400 font-bold uppercase tracking-wider text-sm">Prototype</span>
                         </div>
-                        <span className="text-white font-mono">100% Secure</span>
+                        <span className="text-white font-mono">Demo only</span>
                      </div>
                   </div>
                 </div>
@@ -169,12 +169,12 @@ export default function Home() {
       {/* Trust Strip */}
       <section className="py-12 border-t border-white/5 relative z-20">
          <div className="max-w-7xl mx-auto px-4 text-center">
-            <p className="text-zinc-500 text-sm uppercase tracking-widest font-semibold mb-8">Powered By & Integrated With</p>
+            <p className="text-zinc-500 text-sm uppercase tracking-widest font-semibold mb-8">Prototype technology</p>
             <div className="flex flex-wrap justify-center gap-12 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-               <div className="text-2xl font-display font-bold text-white">UIDAI <span className="font-light text-zinc-400">Integrated</span></div>
-               <div className="text-2xl font-display font-bold text-white">ISO <span className="font-light text-zinc-400">27001</span></div>
-               <div className="text-2xl font-display font-bold text-white">RTO <span className="font-light text-zinc-400">Approved</span></div>
-               <div className="text-2xl font-display font-bold text-white">OpenCV <span className="font-light text-zinc-400">Powered</span></div>
+               <div className="text-2xl font-display font-bold text-white">React <span className="font-light text-zinc-400">UI</span></div>
+               <div className="text-2xl font-display font-bold text-white">Django <span className="font-light text-zinc-400">API</span></div>
+               <div className="text-2xl font-display font-bold text-white">PostgreSQL <span className="font-light text-zinc-400">Database</span></div>
+               <div className="text-2xl font-display font-bold text-white">Simulated <span className="font-light text-zinc-400">Monitoring</span></div>
             </div>
          </div>
       </section>

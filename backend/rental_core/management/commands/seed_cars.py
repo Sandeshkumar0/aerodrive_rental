@@ -1,18 +1,19 @@
 import os
 from django.core.management.base import BaseCommand
-from pymongo import MongoClient
+from rental_core.document_store import Collection
 from dotenv import load_dotenv
 
 load_dotenv()
 
 class Command(BaseCommand):
-    help = 'Seeds MongoDB with initial car fleet and mock Aadhaar data'
+    help = 'Seeds the configured database with a sample fleet and mock identity data'
 
     def handle(self, *args, **kwargs):
-        MONGO_URI = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/')
-        client = MongoClient(MONGO_URI)
-        db = client['car-rent']
-        
+        class Database:
+            cars = Collection('cars')
+            aadhaar_records = Collection('aadhaar_records')
+        db = Database()
+
         # Clear existing
         db.cars.delete_many({})
         db.aadhaar_records.delete_many({})
@@ -93,7 +94,7 @@ class Command(BaseCommand):
         ]
         
         db.cars.insert_many(cars_data)
-        self.stdout.write(self.style.SUCCESS(f'Successfully seeded {len(cars_data)} cars in MongoDB.'))
+        self.stdout.write(self.style.SUCCESS(f'Successfully seeded {len(cars_data)} cars.'))
         
         # Seed Aadhaar Mock Data
         aadhaar_data = [
@@ -102,4 +103,4 @@ class Command(BaseCommand):
             {"aadhaar_number": "111122223333", "name": "Rohan Kumar", "face_image_b64": "MOCK_BASE64_ROHAN_FACE_FEATURES"}
         ]
         db.aadhaar_records.insert_many(aadhaar_data)
-        self.stdout.write(self.style.SUCCESS('Successfully seeded Mock Aadhaar Records in MongoDB.'))
+        self.stdout.write(self.style.SUCCESS('Successfully seeded mock identity records.'))

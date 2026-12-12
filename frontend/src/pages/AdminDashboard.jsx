@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Activity, AlertTriangle, Car, FileText, RefreshCw, Search, ShieldAlert, Users, Wrench } from 'lucide-react';
@@ -22,10 +23,10 @@ export default function AdminDashboard() {
     try {
       const headers = authHeaders();
       const [bookingsRes, carsRes, damageRes, logsRes] = await Promise.all([
-        fetch('/api/admin/bookings/', { headers }),
-        fetch('/api/admin/cars/', { headers }),
-        fetch('/api/admin/damage-reports/', { headers }),
-        fetch('/api/admin/safety-logs/', { headers }),
+        fetch(apiUrl('/api/admin/bookings/'), { headers }),
+        fetch(apiUrl('/api/admin/cars/'), { headers }),
+        fetch(apiUrl('/api/admin/damage-reports/'), { headers }),
+        fetch(apiUrl('/api/admin/safety-logs/'), { headers }),
       ]);
 
       if (!bookingsRes.ok || !carsRes.ok || !damageRes.ok || !logsRes.ok) {
@@ -53,7 +54,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadAdminData();
     const interval = setInterval(() => {
-      fetch('/api/admin/safety-logs/', { headers: authHeaders() })
+      fetch(apiUrl('/api/admin/safety-logs/'), { headers: authHeaders() })
         .then(res => res.json())
         .then(setLogs)
         .catch(() => {});
@@ -114,7 +115,7 @@ export default function AdminDashboard() {
   const submitBookingUpdate = async (bookingId) => {
     const payload = bookingEdits[bookingId];
     if (!payload) return;
-    await fetch(`/api/admin/bookings/${bookingId}/`, {
+    await fetch(apiUrl(`/api/admin/bookings/${bookingId}/`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(payload),
@@ -125,7 +126,7 @@ export default function AdminDashboard() {
   const submitCarUpdate = async (carId) => {
     const payload = carEdits[carId];
     if (!payload) return;
-    await fetch(`/api/admin/cars/${carId}/`, {
+    await fetch(apiUrl(`/api/admin/cars/${carId}/`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(payload),
