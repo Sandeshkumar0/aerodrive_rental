@@ -7,3 +7,4 @@ pymongo==4.7.3
 imagekitio==4.1.0
 dj-database-url==2.3.0
 psycopg[binary]==3.2.9
+Pillow>=12.0,<13

@@ -219,11 +219,7 @@ def current_user(request):
 
 
 def imagekit_auth(request):
-    return JsonResponse({
-        **get_authentication_parameters(),
-        "publicKey": settings.IMAGEKIT_PUBLIC_KEY,
-        "urlEndpoint": settings.IMAGEKIT_URL_ENDPOINT,
-    })
+    return JsonResponse({'error': 'Direct upload signing is disabled. Use the authenticated /api/imagekit/upload/ endpoint.'}, status=410)
 
 
 @csrf_exempt
@@ -242,7 +238,16 @@ def upload_image(request):
     image_b64 = data.get("image_b64")
     folder = data.get("folder") or "/aerodrive/uploads"
     file_name = data.get("file_name") or f"{uuid.uuid4().hex}.jpg"
-    url = upload_to_imagekit(image_b64, file_name=file_name, folder=folder)
+    from .utils.upload_validation import UploadValidationError
+    try:
+        # Store in a fixed application folder with a server-generated name.
+        url = upload_to_imagekit(image_b64, file_name=f"{uuid.uuid4().hex}.jpg", folder="/aerodrive/uploads")
+    except UploadValidationError as error:
+        return JsonResponse({"error": str(error)}, status=error.status)
+    except RuntimeError:
+        return JsonResponse({"error": "Image storage is not configured. Contact the administrator."}, status=503)
+    except Exception:
+        return JsonResponse({"error": "Image storage is temporarily unavailable. Please retry."}, status=502)
     return JsonResponse({"url": url})
 
 

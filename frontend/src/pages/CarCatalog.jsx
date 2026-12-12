@@ -21,6 +21,7 @@ export default function CarCatalog() {
   const [distance, setDistance] = useState(100);
   const [billAmount, setBillAmount] = useState(null);
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   const [bookingError, setBookingError] = useState('');
   const navigate = useNavigate();
 
@@ -54,6 +55,8 @@ export default function CarCatalog() {
       return;
     }
 
+    if (submitting.current) return;
+    submitting.current = true;
     setLoading(true);
     setBookingError('');
     try {
@@ -77,8 +80,10 @@ export default function CarCatalog() {
     } catch (e) {
       console.error(e);
       setBookingError('Booking failed. Please try again.');
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const filteredCars = filter === 'All' ? cars : cars.filter(c => c.type.toLowerCase().includes(filter.toLowerCase()));
@@ -232,7 +237,7 @@ export default function CarCatalog() {
                         </button>
                       </div>
                       {bookingError && (
-                        <div className="mt-4 bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">
+                        <div role="alert" className="mt-4 bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">
                           {bookingError}
                         </div>
                       )}
