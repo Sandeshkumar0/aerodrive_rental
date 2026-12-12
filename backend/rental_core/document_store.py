@@ -30,7 +30,7 @@ class Collection:
     def find(self, filters, projection=None):
         return Cursor(self._query(filters))
 
-    def find_one(self, filters):
+    def find_one(self, filters, projection=None):
         row = self._query(filters).first()
         return row.data if row else None
 

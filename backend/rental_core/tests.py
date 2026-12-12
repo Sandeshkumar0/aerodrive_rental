@@ -14,7 +14,7 @@ class DocumentStoreTests(TestCase):
         bookings = Collection('bookings')
         bookings.insert_many([{'id': 'a', 'user_id': '1', 'secret': 'x'}, {'id': 'b', 'user_id': '1'}, {'id': 'c', 'user_id': '2'}])
         bookings.update_one({'id': 'a'}, {'$unset': {'secret': ''}})
-        self.assertNotIn('secret', bookings.find_one({'id': 'a'}))
+        self.assertNotIn('secret', bookings.find_one({'id': 'a'}, {'_id': 0}))
         self.assertEqual([b['id'] for b in bookings.find({'user_id': '1'}).sort('_id', -1).limit(2)], ['b', 'a'])
 
 import base64
