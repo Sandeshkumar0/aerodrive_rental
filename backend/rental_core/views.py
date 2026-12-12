@@ -12,7 +12,6 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.utils import timezone
-from pymongo import MongoClient
 from pymongo import ReturnDocument
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -22,16 +21,13 @@ from .models import UserProfile
 from .utils import cnn_verify, ear_detector, phone_detector, otp_service
 from .utils.imagekit_service import get_authentication_parameters, upload_to_imagekit
 
-import os
-# MongoDB connection
-MONGO_URI = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/')
-client = MongoClient(MONGO_URI)
-db = client['car-rent']
-cars_collection = db['cars']
-bookings_collection = db['bookings']
-safety_logs_collection = db['safety_logs']
-aadhaar_collection = db['aadhaar_records']
-users_collection = db['users']
+from .document_store import Collection
+
+cars_collection = Collection('cars')
+bookings_collection = Collection('bookings')
+safety_logs_collection = Collection('safety_logs')
+aadhaar_collection = Collection('aadhaar_records')
+users_collection = Collection('users')
 
 DL_NUMBER_REGEX_INDIA = re.compile(r'^[A-Z]{2}[ -]?[0-9]{2}[ -]?[0-9]{4}[ -]?[0-9]{7}$')
 
@@ -354,6 +350,9 @@ def book_car(request):
 def verify_otp(request):
     """Verifies OTP and confirms the reservation"""
     if request.method == 'POST':
+        user = _auth_user(request)
+        if not user:
+            return JsonResponse({'error': 'Authentication required'}, status=401)
         data = _json_body(request)
         if data is None:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
@@ -361,7 +360,7 @@ def verify_otp(request):
         otp = data.get('otp')
         action = data.get('action', 'confirm_booking') 
         
-        booking = bookings_collection.find_one({"id": booking_id})
+        booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
         if not booking:
             return JsonResponse({"error": "Booking not found"}, status=404)
 
@@ -391,6 +390,9 @@ def verify_otp(request):
 
 
 def get_reservations(request, user_id):
+    user = _auth_user(request)
+    if not user or str(user.id) != str(user_id):
+        return JsonResponse({"error": "Authentication required"}, status=401)
     bookings = list(bookings_collection.find({"user_id": str(user_id)}, {'_id': 0}).sort('_id', -1))
     return JsonResponse(bookings, safe=False)
 
@@ -656,17 +658,22 @@ def send_otp(request):
 @csrf_exempt
 def end_ride_otp(request):
     if request.method == 'POST':
+        user = _auth_user(request)
+        if not user:
+            return JsonResponse({'error': 'Authentication required'}, status=401)
         data = _json_body(request)
         if data is None:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
         booking_id = data.get('booking_id')
         otp = otp_service.generate_otp()
-        booking = bookings_collection.find_one({"id": booking_id})
-        user_email = (booking or {}).get("user_email")
+        booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
+        if not booking:
+            return JsonResponse({"error": "Booking not found"}, status=404)
+        user_email = booking.get("user_email")
         bookings_collection.update_one(
             {"id": booking_id},
             {"$set": {
-                "end_ride_otp": otp,
+                "end_ride_otp_hash": _otp_hash(otp, booking_id),
                 "end_ride_otp_expires_at": (timezone.now() + datetime.timedelta(minutes=10)).isoformat()
             }}
         )
@@ -678,18 +685,23 @@ def end_ride_otp(request):
 @csrf_exempt
 def verify_end_ride(request):
     if request.method == 'POST':
+        user = _auth_user(request)
+        if not user:
+            return JsonResponse({'error': 'Authentication required'}, status=401)
         data = _json_body(request)
         if data is None:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
         booking_id = data.get('booking_id')
         otp = data.get('otp')
-        booking = bookings_collection.find_one({"id": booking_id})
+        booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
         if not booking:
             return JsonResponse({"error": "Booking not found"}, status=404)
-        if booking.get("end_ride_otp") and str(otp) != str(booking.get("end_ride_otp")):
+        expiry = _parse_expiry(booking.get("end_ride_otp_expires_at"))
+        expected = booking.get("end_ride_otp_hash")
+        if not expected or not expiry or expiry < timezone.now() or not hmac.compare_digest(expected, _otp_hash(str(otp or ""), booking_id)):
             return JsonResponse({"error": "Invalid OTP"}, status=400)
         
-        bookings_collection.update_one({"id": booking_id}, {"$set": {"status": "completed"}})
+        bookings_collection.update_one({"id": booking_id}, {"$set": {"status": "completed"}, "$unset": {"end_ride_otp_hash": "", "end_ride_otp_expires_at": ""}})
         _release_car_for_booking(booking)
         return JsonResponse({"success": True, "message": "Ride completed successfully"})
 
@@ -779,6 +791,9 @@ def process_phone(request):
 
 
 def safety_logs(request, user_id):
+    user = _auth_user(request)
+    if not user or str(user.id) != str(user_id):
+        return JsonResponse({"error": "Authentication required"}, status=401)
     logs = list(safety_logs_collection.find({"user_id": str(user_id)}, {'_id': 0}).sort('timestamp', -1).limit(50))
     return JsonResponse(logs, safe=False)
 

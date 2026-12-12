@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useCallback, useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ShieldAlert, Activity, Power } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function DriverConsole() {
     const frameB64 = canvas.toDataURL('image/jpeg', 0.5);
 
     // Call Drowsiness API
-    fetch('/api/process-drowsiness/', {
+    fetch(apiUrl('/api/process-drowsiness/'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: getStoredAuth().user?.id || 'mockuser_123', frame_b64: frameB64 })
@@ -69,7 +70,7 @@ export default function DriverConsole() {
     }).catch(() => {});
 
     // Call Phone API
-    fetch('/api/process-phone/', {
+    fetch(apiUrl('/api/process-phone/'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: getStoredAuth().user?.id || 'mockuser_123', frame_b64: frameB64 })
@@ -88,7 +89,7 @@ export default function DriverConsole() {
   }, [addLog, playBuzzer]);
 
   useEffect(() => {
-    fetch(`/api/booking/${bookingId}/`, { headers: authHeaders() })
+    fetch(apiUrl(`/api/booking/${bookingId}/`), { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         if (!data.access_granted || data.status !== 'active') {
@@ -127,7 +128,7 @@ export default function DriverConsole() {
 
   const handleEndRideRequest = async () => {
     try {
-      await fetch('/api/end-ride-otp/', {
+      await fetch(apiUrl('/api/end-ride-otp/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ booking_id: bookingId })
@@ -140,7 +141,7 @@ export default function DriverConsole() {
 
   const confirmEndRide = async () => {
     try {
-      const res = await fetch('/api/verify-end-ride/', {
+      const res = await fetch(apiUrl('/api/verify-end-ride/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ booking_id: bookingId, otp: endOtp })
@@ -186,7 +187,7 @@ export default function DriverConsole() {
           <Activity className="w-8 h-8 text-emerald-500 animate-pulse" />
           <div>
             <h1 className="text-xl font-bold tracking-widest text-emerald-500">AERODRIVE TELEMATICS HUD</h1>
-            <p className="text-xs text-zinc-500 uppercase">Live Edge-AI Monitoring Active</p>
+            <p className="text-xs text-zinc-500 uppercase">Simulated Monitoring Demo</p>
           </div>
         </div>
         <div className="flex space-x-8">
@@ -239,7 +240,7 @@ export default function DriverConsole() {
                   EAR: {drowsyAlert ? drowsyAlert.ear.toFixed(2) : '0.35'}
                 </div>
                 <div className={`px-4 py-1 rounded text-xs font-bold uppercase ${phoneAlert ? 'bg-red-500/20 text-red-500 border border-red-500' : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30'}`}>
-                  YOLO: {phoneAlert ? phoneAlert.confidence.toFixed(2) : '0.00'}
+                  Demo confidence: {phoneAlert ? phoneAlert.confidence.toFixed(2) : '0.00'}
                 </div>
               </div>
             </div>

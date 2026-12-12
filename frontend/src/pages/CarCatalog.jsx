@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, IndianRupee, MailCheck } from 'lucide-react';
@@ -19,7 +20,7 @@ export default function CarCatalog() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch('/api/cars/')
+    fetch(apiUrl('/api/cars/'))
       .then(res => res.json())
       .then(data => setCars(data))
       .catch(err => console.error("Failed to fetch cars", err));
@@ -51,7 +52,7 @@ export default function CarCatalog() {
     setLoading(true);
     setBookingError('');
     try {
-      const res = await fetch('/api/book-car/', {
+      const res = await fetch(apiUrl('/api/book-car/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
@@ -83,7 +84,7 @@ export default function CarCatalog() {
       <div className="mb-12 flex flex-col md:flex-row justify-between items-end gap-6">
         <div>
           <h1 className="text-5xl font-black font-display tracking-tight text-white mb-2">Premium Fleet</h1>
-          <p className="text-zinc-400">Choose your vehicle. Every car equipped with AeroDrive AI.</p>
+          <p className="text-zinc-400">Explore the sample fleet in this prototype.</p>
         </div>
         
         {/* Sticky Filter Bar */}

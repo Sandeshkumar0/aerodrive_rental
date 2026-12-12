@@ -15,7 +15,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-zinc-500 text-sm leading-relaxed">
-              The future of mobility. Combining state-of-the-art telematics, biometric security, and premium vehicles into one seamless rental experience.
+              A car rental prototype with simulated identity verification and driver monitoring.
             </p>
           </div>
 
@@ -32,10 +32,10 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-semibold mb-6">Technology</h4>
             <ul className="space-y-4 text-sm text-zinc-500">
-              <li><a href="#" className="hover:text-emerald-400 transition-colors">Edge-AI Drowsiness</a></li>
-              <li><a href="#" className="hover:text-emerald-400 transition-colors">Siamese CNN Biometrics</a></li>
-              <li><a href="#" className="hover:text-emerald-400 transition-colors">YOLO Object Detection</a></li>
-              <li><a href="#" className="hover:text-emerald-400 transition-colors">Hardware Integration</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors">Drowsiness Demo</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors">Identity Demo</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors">Distraction Demo</a></li>
+              <li><a href="#" className="hover:text-emerald-400 transition-colors">Prototype Features</a></li>
             </ul>
           </div>
 

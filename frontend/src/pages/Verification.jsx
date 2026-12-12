@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, FileText, Fingerprint, KeySquare, Loader2, Navigation, ShieldCheck, Upload } from 'lucide-react';
@@ -6,7 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { authHeaders } from '../auth';
 
 const imagekitAuthenticator = async () => {
-  const res = await fetch('/api/imagekit/auth/');
+  const res = await fetch(apiUrl('/api/imagekit/auth/'));
   if (!res.ok) throw new Error('ImageKit auth failed');
   return res.json();
 };
@@ -79,7 +80,7 @@ export default function Verification() {
     setIsScanning(true);
     setError('');
     try {
-      const res = await fetch('/api/verify-otp/', {
+      const res = await fetch(apiUrl('/api/verify-otp/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ booking_id: bookingId, otp, action: 'confirm_booking' })
@@ -110,7 +111,7 @@ export default function Verification() {
     const imageB64 = canvas.toDataURL('image/jpeg', 0.85);
 
     try {
-      const res = await fetch('/api/imagekit/upload/', {
+      const res = await fetch(apiUrl('/api/imagekit/upload/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
@@ -184,7 +185,7 @@ export default function Verification() {
     await runFacePrecheck();
 
     try {
-      const res = await fetch('/api/verify-documents/', {
+      const res = await fetch(apiUrl('/api/verify-documents/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
@@ -240,9 +241,9 @@ export default function Verification() {
             {step === 1 && (
               <motion.div
                 key="otp"
-                initial= opacity: 0, x: 20 
-                animate= opacity: 1, x: 0 
-                exit= opacity: 0, x: -20 
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
                 className="space-y-6 text-center"
               >
                 <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto">
@@ -261,9 +262,9 @@ export default function Verification() {
             {step === 2 && (
               <motion.div
                 key="docs"
-                initial= opacity: 0, x: 20 
-                animate= opacity: 1, x: 0 
-                exit= opacity: 0, x: -20 
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
               >
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
@@ -323,9 +324,9 @@ export default function Verification() {
             {step === 3 && (
               <motion.div
                 key="done"
-                initial= opacity: 0, x: 20 
-                animate= opacity: 1, x: 0 
-                exit= opacity: 0, x: -20 
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
                 className="space-y-6 text-center"
               >
                 <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto">

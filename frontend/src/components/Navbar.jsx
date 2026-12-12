@@ -1,3 +1,4 @@
+import { apiUrl } from '../api';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -11,7 +12,7 @@ export default function Navbar() {
   const { user, refresh } = getStoredAuth();
 
   const logout = () => {
-    fetch('/api/auth/logout/', {
+    fetch(apiUrl('/api/auth/logout/'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh })
