@@ -2,15 +2,9 @@ import { apiUrl } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, FileText, Fingerprint, KeySquare, Loader2, Navigation, ShieldCheck, Upload } from 'lucide-react';
-import { IKImage, IKUpload } from 'imagekitio-react';
+import { IKImage } from 'imagekitio-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { authHeaders } from '../auth';
-
-const imagekitAuthenticator = async () => {
-  const res = await fetch(apiUrl('/api/imagekit/auth/'));
-  if (!res.ok) throw new Error('ImageKit auth failed');
-  return res.json();
-};
 
 const FACE_API_CDN = 'https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js';
 const FACE_API_MODELS_PATH = '/models';
@@ -95,6 +89,25 @@ export default function Verification() {
       setError('Could not verify OTP.');
     }
     setIsScanning(false);
+  };
+
+  const uploadLicense = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg','image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError('Choose a JPEG or PNG image up to 5 MiB.'); return;
+    }
+    setIsScanning(true); setError('');
+    try {
+      const image = await new Promise((resolve,reject)=>{
+        const reader = new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(file);
+      });
+      const response = await fetch(apiUrl('/api/imagekit/upload/'), {method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({image_b64:image})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Upload failed. Please retry.');
+      setLicenseUrl(data.url);
+    } catch(error) { setError(error.message || 'Upload failed. Please retry.'); }
+    finally { setIsScanning(false); }
   };
 
   const captureSelfie = async () => {
@@ -274,16 +287,8 @@ export default function Verification() {
                     ) : (
                       <div className="w-full h-64 rounded-xl mb-4 border border-white/10 bg-slate-900 flex items-center justify-center text-zinc-500">No license uploaded</div>
                     )}
-                    <IKUpload
-                      publicKey={import.meta.env.VITE_IMAGEKIT_PUBLIC_KEY}
-                      urlEndpoint={import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT}
-                      authenticator={imagekitAuthenticator}
-                      folder="/aerodrive/licenses"
-                      useUniqueFileName={true}
-                      onSuccess={(res) => setLicenseUrl(res.url)}
-                      onError={(err) => setError(err.message || 'License upload failed')}
-                      className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors"
-                    />
+                    <input type="file" accept="image/jpeg,image/png" aria-label="Upload driver license" disabled={isScanning} onChange={uploadLicense}/>
+                    <p className="text-sm mt-2">JPEG or PNG · up to 5 MiB · sample documents only</p>
                   </div>
 
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-5">

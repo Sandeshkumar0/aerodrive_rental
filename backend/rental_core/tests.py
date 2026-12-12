@@ -16,3 +16,68 @@ class DocumentStoreTests(TestCase):
         bookings.update_one({'id': 'a'}, {'$unset': {'secret': ''}})
         self.assertNotIn('secret', bookings.find_one({'id': 'a'}))
         self.assertEqual([b['id'] for b in bookings.find({'user_id': '1'}).sort('_id', -1).limit(2)], ['b', 'a'])
+
+import base64
+import io
+from unittest.mock import patch
+from django.test import override_settings
+from PIL import Image
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class ReservationLifecycleTests(TestCase):
+    def post(self, path, data, token=None):
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'} if token else {}
+        return self.client.post(path, data, content_type='application/json', **headers)
+
+    def signup(self, email='renter@example.invalid'):
+        response = self.post('/api/auth/register/', {'name':'Test renter','email':email,'phone':'0000000000','password':'test-password-strong'})
+        self.assertEqual(response.status_code, 200)
+        return response.json()['access']
+
+    @patch('rental_core.views.otp_service.send_mock_sms')
+    @patch('rental_core.views.otp_service.generate_otp', return_value='123456')
+    def test_authenticated_booking_conflict_and_otp_confirmation(self, *_):
+        token = self.signup()
+        Collection('cars').insert_one({'id':1,'make':'Sample','model':'Car','image_url':'https://example.invalid/car.jpg','price_per_day':100,'availability':True})
+        self.assertTrue(self.client.get('/api/cars/').json()[0]['availability'])
+        payload = {'car_id':1,'start_date':'2030-01-01','end_date':'2030-01-03','distance':20}
+        self.assertEqual(self.post('/api/book-car/', payload).status_code, 401)
+        booked = self.post('/api/book-car/', payload, token)
+        self.assertEqual(booked.status_code, 200)
+        booking_id = booked.json()['booking_id']
+        self.assertFalse(self.client.get('/api/cars/').json()[0]['availability'])
+        self.assertEqual(self.post('/api/book-car/', payload, token).status_code, 409)
+        other = self.signup('other@example.invalid')
+        self.assertEqual(self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'123456'}, other).status_code, 404)
+        self.assertEqual(self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'999999'}, token).status_code, 400)
+        confirmed = self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'123456'}, token)
+        self.assertEqual(confirmed.status_code, 200)
+        self.assertTrue(Collection('bookings').find_one({'id':booking_id})['otp_verified'])
+        self.assertEqual(len(__import__('django.core.mail', fromlist=['outbox']).outbox), 1)
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], IMAGEKIT_PRIVATE_KEY='test-private-key')
+class UploadTests(ReservationLifecycleTests):
+    # Keep these independent of the lifecycle test inherited from the helper.
+    def image(self, kind='PNG'):
+        buffer=io.BytesIO(); Image.new('RGB',(2,2),'red').save(buffer,format=kind)
+        mime='image/png' if kind=='PNG' else 'image/jpeg'
+        return f'data:{mime};base64,'+base64.b64encode(buffer.getvalue()).decode()
+
+    @patch('rental_core.utils.imagekit_service.get_imagekit_client')
+    def test_valid_png_and_jpeg_reach_storage(self, client):
+        client.return_value.files.upload.return_value.url='https://example.invalid/upload.png'
+        token=self.signup()
+        for kind in ['PNG','JPEG']:
+            result=self.post('/api/imagekit/upload/', {'image_b64':self.image(kind)}, token)
+            self.assertEqual(result.status_code,200)
+        self.assertEqual(client.return_value.files.upload.call_count,2)
+
+    @patch('rental_core.utils.imagekit_service.get_imagekit_client')
+    def test_rejections_do_not_reach_storage(self, client):
+        token=self.signup()
+        for value, expected in [('data:text/html;base64,PGgxPng8L2gxPg==',415),('data:image/png;base64,bm90IGFuIGltYWdl',400),('data:image/png;base64,@@@@',400),('data:image/png;base64,'+'A'*(7*1024*1024),413)]:
+            result=self.post('/api/imagekit/upload/', {'image_b64':value}, token)
+            self.assertEqual(result.status_code,expected)
+        client.assert_not_called()
