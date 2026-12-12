@@ -5,6 +5,7 @@ import { Camera, FileText, Fingerprint, KeySquare, Loader2, Navigation, ShieldCh
 import { IKImage } from 'imagekitio-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { authHeaders } from '../auth';
+import OTPInput from '../components/verification/OTPInput';
 
 const FACE_API_CDN = 'https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js';
 const FACE_API_MODELS_PATH = '/models';
@@ -32,6 +33,22 @@ export default function Verification() {
   const [faceApiReady, setFaceApiReady] = useState(false);
   const [facePrecheck, setFacePrecheck] = useState(null);
   const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const [consent,setConsent] = useState(false);
+  const [cameraReady,setCameraReady] = useState(false);
+  const [cameraError,setCameraError] = useState('');
+  const [expiresAt,setExpiresAt] = useState(null);
+  const [now,setNow] = useState(Date.now);
+  useEffect(()=>{const controller=new AbortController();fetch(apiUrl(`/api/booking/${bookingId}/`),{headers:authHeaders(),signal:controller.signal}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(data=>{if(data.booking_otp_expires_at)setExpiresAt(Date.parse(data.booking_otp_expires_at));}).catch(()=>{});const timer=setInterval(()=>setNow(Date.now()),1000);return()=>{controller.abort();clearInterval(timer);};},[bookingId]);
+  useEffect(()=>()=>{streamRef.current?.getTracks().forEach(track=>track.stop());},[]);
+  const startCamera = async () => {
+    if(!consent)return;
+    setCameraError('');setSelfieUrl('');setCameraReady(false);
+    if(!navigator.mediaDevices?.getUserMedia){setCameraError('Camera unavailable. Use a supported browser over HTTPS.');return;}
+    try{const stream=await navigator.mediaDevices.getUserMedia({video:true});streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=stream;if(videoRef.current){videoRef.current.srcObject=stream;setCameraReady(true);}else{stream.getTracks().forEach(track=>track.stop());}}
+    catch{setCameraError('Camera access was not granted. You can retry after checking your browser permissions.');}
+  };
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -54,21 +71,6 @@ export default function Verification() {
 
     init();
   }, []);
-
-  useEffect(() => {
-    if (step !== 2 || !navigator.mediaDevices) return;
-    const videoElement = videoRef.current;
-
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => { if (videoRef.current) videoRef.current.srcObject = stream; })
-      .catch(err => console.error("Camera access denied", err));
-
-    return () => {
-      if (videoElement?.srcObject) {
-        videoElement.srcObject.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [step]);
 
   const verifyOtp = async () => {
     setIsScanning(true);
@@ -111,6 +113,7 @@ export default function Verification() {
   };
 
   const captureSelfie = async () => {
+    if(!consent||!videoRef.current?.videoWidth){setError('Enable the camera and wait for a live preview before capture.');return;}
     setIsScanning(true);
     setError('');
 
@@ -138,6 +141,8 @@ export default function Verification() {
         setError(data.error || 'Selfie upload failed');
       } else {
         setSelfieUrl(data.url);
+        streamRef.current?.getTracks().forEach(track=>track.stop());
+        setCameraReady(false);
       }
     } catch {
       setError('Could not upload selfie.');
@@ -224,8 +229,8 @@ export default function Verification() {
       
       <div className="w-full max-w-4xl relative z-10">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-black font-display text-white mb-2">Pre-Ride Security Gate</h1>
-          <p className="text-zinc-400">Verify OTP, upload license, and capture current driver photo.</p>
+          <h1 className="text-4xl font-black font-display text-white mb-2">Your next step.</h1>
+          <p className="text-zinc-400">OTP first. Then consent, sample document upload, and a driver photo. Identity matching is simulated.</p>
         </div>
 
         <div className="flex justify-center mb-12">
@@ -264,9 +269,11 @@ export default function Verification() {
                 </div>
                 <h3 className="text-2xl font-bold text-white">Enter Email OTP</h3>
                 <p className="text-zinc-400">Use the 6-digit code sent when you booked this vehicle.</p>
-                <input type="text" value={otp} onChange={e=>setOtp(e.target.value)} placeholder="000000" className="w-full max-w-xs mx-auto bg-slate-900 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors text-center tracking-[0.5em] text-2xl font-mono" />
-                {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 max-w-xs mx-auto">{error}</div>}
-                <button onClick={verifyOtp} disabled={isScanning || otp.length < 6} className="w-full max-w-xs mx-auto py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <OTPInput value={otp} onChange={setOtp} disabled={isScanning}/>
+                <p className="contract-note" role="status">{Number.isFinite(expiresAt)?`Server code expiry: ${Math.max(0,Math.floor((expiresAt-now)/1000))} seconds remaining (local clock estimate).`:'Code validity is checked by the server. Expiry timing is unavailable.'} No booking-OTP resend endpoint is available.</p>
+                <p className="contract-note">If email delivery is not configured, contact the demo administrator. Creating a booking does not confirm that an email was delivered.</p>
+                {error && <div role="alert" className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 max-w-xs mx-auto">{error}</div>}
+                <button onClick={verifyOtp} disabled={isScanning || !/^\d{6}$/.test(otp)} className="w-full max-w-xs mx-auto py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
                   {isScanning ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Fingerprint className="w-5 h-5" /><span>Verify OTP</span></>}
                 </button>
               </motion.div>
@@ -279,6 +286,7 @@ export default function Verification() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
+                <div className="consent-panel"><strong>Capture with your permission</strong><p>Matching is simulated. Use sample documents only. Captured images are sent to the configured ImageKit storage through the existing API and may be retained there. No raw images are stored in your browser’s localStorage.</p><label><input type="checkbox" checked={consent} onChange={event=>{setConsent(event.target.checked);if(!event.target.checked){streamRef.current?.getTracks().forEach(track=>track.stop());setCameraReady(false);}}}/>I consent to this demonstration capture and upload.</label><p>Face the camera, keep your face inside the guide, and use even front lighting.</p></div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
                     <h3 className="text-xl font-bold text-white mb-4 flex items-center"><Upload className="w-5 h-5 mr-2 text-emerald-400" /> Driver License</h3>
@@ -287,7 +295,7 @@ export default function Verification() {
                     ) : (
                       <div className="w-full h-64 rounded-xl mb-4 border border-white/10 bg-slate-900 flex items-center justify-center text-zinc-500">No license uploaded</div>
                     )}
-                    <input type="file" accept="image/jpeg,image/png" aria-label="Upload driver license" disabled={isScanning} onChange={uploadLicense}/>
+                    <input type="file" accept="image/jpeg,image/png" aria-label="Upload driver license" disabled={isScanning||!consent} onChange={uploadLicense}/>
                     <p className="text-sm mt-2">JPEG or PNG · up to 5 MiB · sample documents only</p>
                   </div>
 
@@ -297,11 +305,13 @@ export default function Verification() {
                       {selfieUrl ? (
                         <IKImage src={selfieUrl} alt="Current driver" className="w-full h-full object-cover" />
                       ) : (
-                        <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video>
+                        <><video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video><div className="camera-guide"/></>
                       )}
                     </div>
-                    <button onClick={captureSelfie} className="w-full py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors flex justify-center items-center space-x-2">
-                      {isScanning ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Camera className="w-5 h-5" /><span>{selfieUrl ? 'Retake Photo' : 'Capture Photo'}</span></>}
+                    {cameraError&&<p role="alert" className="field-error">{cameraError}</p>}
+                    <button onClick={startCamera} disabled={!consent||isScanning} className="journey-button">{selfieUrl?'Retake photo':'Enable camera'}</button>
+                    <button disabled={!consent||!cameraReady||isScanning} onClick={captureSelfie} className="w-full py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors flex justify-center items-center space-x-2">
+                      {isScanning ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Camera className="w-5 h-5" /><span>Capture photo</span></>}
                     </button>
                   </div>
                 </div>
@@ -318,9 +328,9 @@ export default function Verification() {
                   </div>
                 )}
 
-                {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-6">{error}</div>}
-                {matchResult && !matchResult.verified && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-6">Match failed. Confidence: {matchResult.confidence}%</div>}
-                <button onClick={verifyIdentity} disabled={!licenseUrl || !selfieUrl || isScanning} className="w-full py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                {error && <div role="alert" className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-6">{error}</div>}
+                {matchResult && !matchResult.verified && <div role="alert" className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-6">Match failed. Confidence: {matchResult.confidence}%</div>}
+                <button onClick={verifyIdentity} disabled={!consent || !licenseUrl || !selfieUrl || isScanning} className="w-full py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
                   {isScanning ? <Loader2 className="w-6 h-6 animate-spin" /> : <><ShieldCheck className="w-5 h-5" /><span>Verify Identity</span></>}
                 </button>
               </motion.div>
@@ -337,8 +347,8 @@ export default function Verification() {
                 <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto">
                   <ShieldCheck className="w-10 h-10" />
                 </div>
-                <h3 className="text-3xl font-black text-white">Your rental is now ACTIVE</h3>
-                <p className="text-emerald-400 font-mono">CONFIDENCE: {matchResult?.confidence}%</p>
+                <h3 className="text-3xl font-black text-white">The server activated your rental</h3>
+                <p className="text-emerald-400 font-mono">SIMULATED MATCH SCORE: {matchResult?.confidence}%</p>
                 <button onClick={() => navigate(`/console/${bookingId}`)} className="w-full max-w-sm mx-auto py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2">
                   <Navigation className="w-5 h-5" />
                   <span>Open Driver Console</span>

@@ -1,24 +1,31 @@
 import { apiUrl } from '../api';
 import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, IndianRupee, MailCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Calendar, MailCheck } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IKImage } from 'imagekitio-react';
 import { authHeaders, getStoredAuth } from '../auth';
+import { readBookingDraft, saveBookingDraft, clearBookingDraft } from '../bookingDraft';
 
 const VehicleViewer = lazy(() => import('../components/VehicleViewer'));
 
 export default function CarCatalog() {
   const [cars, setCars] = useState([]);
+  const [draft] = useState(readBookingDraft);
+  const [searchParams] = useSearchParams();
+  const requestedId = searchParams.get('vehicle') || draft?.carId || '';
+  const [manufacturer, setManufacturer] = useState('All');
+  const [fleetError, setFleetError] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
   const [filter, setFilter] = useState('All');
   const [detailCar, setDetailCar] = useState(null);
   const detailDialog = useRef(null);
   useEffect(() => { if (detailCar) detailDialog.current?.showModal(); else detailDialog.current?.close(); }, [detailCar]);
   const [selectedCar, setSelectedCar] = useState(null);
   const [bookingStep, setBookingStep] = useState('details');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [distance, setDistance] = useState(100);
+  const [startDate, setStartDate] = useState(draft?.startDate || '');
+  const [endDate, setEndDate] = useState(draft?.endDate || '');
+  const [distance, setDistance] = useState(draft?.distance || 100);
   const [billAmount, setBillAmount] = useState(null);
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
@@ -27,21 +34,16 @@ export default function CarCatalog() {
 
   useEffect(() => {
     fetch(apiUrl('/api/cars/'))
-      .then(res => res.json())
-      .then(data => setCars(data))
-      .catch(err => console.error("Failed to fetch cars", err));
-  }, []);
+      .then(res => {if(!res.ok)throw new Error();return res.json();})
+      .then(data => {setCars(data);const chosen=data.find(car=>String(car.id)===String(requestedId));if(chosen)setSelectedCar(chosen);})
+      .catch(() => setFleetError('The fleet is unavailable. Reload this page to retry.'));
+  }, [requestedId]);
 
   const getCurrentUser = () => {
     return getStoredAuth().user;
   };
 
   const beginBooking = (car) => {
-    const user = getCurrentUser();
-    if (!user) {
-      navigate('/login');
-      return;
-    }
     setSelectedCar(car);
     setBookingStep('details');
     setBillAmount(null);
@@ -51,7 +53,8 @@ export default function CarCatalog() {
   const handleBookingRequest = async () => {
     const user = getCurrentUser();
     if (!user) {
-      navigate('/login');
+      saveBookingDraft({carId:selectedCar.id,startDate,endDate,distance});
+      navigate('/login',{state:{from:`/fleet?vehicle=${selectedCar.id}`}});
       return;
     }
 
@@ -74,6 +77,8 @@ export default function CarCatalog() {
       if (!res.ok) {
         setBookingError(data.error || 'Booking failed. Please try again.');
       } else {
+        clearBookingDraft();
+        setConfirmation(data);
         setBillAmount(data.total_cost);
         setBookingStep('success');
       }
@@ -86,7 +91,7 @@ export default function CarCatalog() {
     }
   };
 
-  const filteredCars = filter === 'All' ? cars : cars.filter(c => c.type.toLowerCase().includes(filter.toLowerCase()));
+  const filteredCars = cars.filter(c => (filter==='All'||c.type.toLowerCase().includes(filter.toLowerCase())) && (manufacturer==='All'||c.make===manufacturer));
 
   return (
     <div className="collection min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
@@ -113,6 +118,8 @@ export default function CarCatalog() {
         </div>
       </div>
 
+      <label className="manufacturer-filter">MANUFACTURER <select aria-label="Filter by manufacturer" value={manufacturer} onChange={e=>setManufacturer(e.target.value)}>{['All',...new Set(cars.map(c=>c.make))].map(make=><option key={make}>{make}</option>)}</select></label>
+      {fleetError&&<p role="alert">{fleetError}</p>}
       <section className="featured-studio" aria-label="Ferrari design showcase">
         <div><p className="eyebrow">THE DESIGN STUDIO / 01</p><h2>Italian lines.<br/><i>Every angle.</i></h2><p>Explore a detailed Ferrari 458 Italia in three dimensions. A design showcase, separate from our bookable sample fleet.</p><button onClick={() => setDetailCar({showcase:true,make:'Ferrari',model:'458 Italia'})}>Open the 3D studio ↗</button></div>
         <Suspense fallback={<div className="vehicle-viewer">Loading the studio…</div>}><VehicleViewer/></Suspense>
@@ -155,7 +162,7 @@ export default function CarCatalog() {
                   <p className="text-zinc-400 text-lg">{car.model}</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-emerald-400 font-bold text-xl flex items-center"><IndianRupee className="w-5 h-5"/>{car.price_per_day}</span>
+                  <span className="text-emerald-400 font-bold text-xl flex items-center">{car.price_per_day}</span>
                   <span className="text-zinc-500 text-sm">/day</span>
                 </div>
               </div>
@@ -187,7 +194,7 @@ export default function CarCatalog() {
         {detailCar&&<><button className="detail-close" aria-label="Close vehicle details" onClick={()=>setDetailCar(null)}>Close ×</button>
         {detailCar.showcase?<Suspense fallback={<div className="vehicle-viewer">Loading 3D model…</div>}><VehicleViewer/></Suspense>:<div className="detail-image-stage"><img className="detail-photo" src={detailCar.image_url} alt={`${detailCar.make} ${detailCar.model}`}/></div>}
         <div className="detail-content"><p className="eyebrow">{detailCar.showcase?'INTERACTIVE DESIGN SHOWCASE':detailCar.inspiration?'AUTOMOTIVE INSPIRATION':'VEHICLE DETAILS'}</p><h2>{detailCar.make} <i>{detailCar.model}</i></h2>
-        {detailCar.showcase?<p>Drag the model to explore its exterior and cabin from every angle. Ferrari 458 Italia by vicent091036, CC BY 4.0, via Three.js. Materials and lighting adapted. Showcase only; not a bookable rental. This asset has no separate door animation.</p>:detailCar.inspiration?<p>Real automotive photography, free under the Unsplash License. Photo by <a href={detailCar.source}>{detailCar.credit}</a>. This vehicle is inspiration and is not part of the rental inventory.</p>:<><div className="detail-specs"><div><span>DAILY RATE</span><strong>₹{detailCar.price_per_day}</strong></div><div><span>POWER</span><strong>{detailCar.horsepower} HP</strong></div><div><span>RANGE</span><strong>{detailCar.range_miles} mi</strong></div></div><p>{detailCar.type} · {detailCar.features}</p><p>{detailCar.availability?'Available for a sample reservation.':'Currently unavailable.'} Seating specifications are not provided by the API.</p><button disabled={!detailCar.availability} className="reserve" onClick={()=>{setDetailCar(null);beginBooking(detailCar);}}>Reserve this vehicle ↗</button></>}
+        {detailCar.showcase?<p>Drag the model to explore its exterior and cabin from every angle. Ferrari 458 Italia by vicent091036, CC BY 4.0, via Three.js. Materials and lighting adapted. Showcase only; not a bookable rental. This asset has no separate door animation.</p>:detailCar.inspiration?<p>Real automotive photography, free under the Unsplash License. Photo by <a href={detailCar.source}>{detailCar.credit}</a>. This vehicle is inspiration and is not part of the rental inventory.</p>:<><div className="detail-specs"><div><span>DAILY RATE</span><strong>{detailCar.price_per_day}</strong></div><div><span>POWER</span><strong>{detailCar.horsepower} HP</strong></div><div><span>RANGE</span><strong>{detailCar.range_miles} mi</strong></div></div><p>{detailCar.type} · {detailCar.features}</p><p>{detailCar.availability?'Available for a sample reservation.':'Currently unavailable.'} Seating specifications are not provided by the API.</p><button disabled={!detailCar.availability} className="reserve" onClick={()=>{setDetailCar(null);beginBooking(detailCar);}}>Reserve this vehicle ↗</button></>}
         </div></>}
       </dialog>
       {/* Booking Modal */}
@@ -211,29 +218,31 @@ export default function CarCatalog() {
                 {bookingStep === 'details' && (
                   <>
                     <p className="text-zinc-400 mb-8">Select your dates to proceed.</p>
+                    {!getCurrentUser()&&<p className="contract-note">Guest preview. Sign in to submit; your selected vehicle and dates will be preserved.</p>}
+                    <div className="booking-summary">Daily rate: <strong>{selectedCar.price_per_day}</strong> · listed API rate. Final total and additional charges are calculated by the server after submission; no quote endpoint is available.</div>
                     <div className="space-y-6">
                       <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">Start Date</label>
+                        <label className="block text-sm font-medium text-zinc-300 mb-2" htmlFor="booking-start">Start Date</label>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-5 h-5" />
-                          <input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+                          <input id="booking-start" type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">End Date</label>
+                        <label className="block text-sm font-medium text-zinc-300 mb-2" htmlFor="booking-end">End Date</label>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-5 h-5" />
-                          <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+                          <input id="booking-end" type="date" min={startDate} value={endDate} onChange={e=>setEndDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">Estimated Distance (miles)</label>
-                        <input type="number" value={distance} onChange={e=>setDistance(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+                        <label className="block text-sm font-medium text-zinc-300 mb-2" htmlFor="booking-distance">Estimated Distance (miles)</label>
+                        <input id="booking-distance" type="number" min="1" value={distance} onChange={e=>setDistance(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
                       </div>
                       <div className="flex gap-4 pt-4">
                         <button onClick={() => setSelectedCar(null)} className="flex-1 py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors">Cancel</button>
-                        <button disabled={!startDate || !endDate || loading} onClick={handleBookingRequest} className="flex-1 py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                          {loading ? 'Processing...' : 'Confirm Booking'}
+                        <button disabled={!startDate || !endDate || endDate<startDate || Number(distance)<1 || loading} onClick={handleBookingRequest} className="flex-1 py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                          {loading ? 'Processing...' : getCurrentUser()?'Submit reservation':'Sign in to continue'}
                         </button>
                       </div>
                       {bookingError && (
@@ -249,16 +258,17 @@ export default function CarCatalog() {
                   <>
                     <div className="text-center py-4">
                       <MailCheck className="w-16 h-16 text-emerald-400 mx-auto mb-4" />
-                      <h4 className="text-2xl font-bold text-white mb-2">Booking Confirmed!</h4>
-                      <p className="text-zinc-400 mb-6">Check your email for the OTP. Use it when you start this rental.</p>
+                      <h4 className="text-2xl font-bold text-white mb-2">Reservation created</h4>
+                      <p className="text-zinc-400 mb-6">The server created your reservation. Continue with OTP and identity verification. Email delivery requires configured SMTP; this response does not confirm delivery.</p>
                       {billAmount && (
                         <div className="bg-white/5 p-4 rounded-xl border border-white/10 text-center mb-6">
-                          <p className="text-zinc-400 text-sm">Estimated Total Bill</p>
-                          <p className="text-3xl font-bold text-emerald-400 flex items-center justify-center"><IndianRupee className="w-6 h-6"/>{billAmount}</p>
+                          <p className="text-zinc-400 text-sm">Server-returned total</p>
+                          <p className="text-3xl font-bold text-emerald-400 flex items-center justify-center">{billAmount}</p>
                         </div>
                       )}
-                      <button onClick={() => navigate('/reservations')} className="w-full py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
-                        View My Reservations
+                      <p className="contract-note">Server duration: {confirmation?.days} day(s) · estimated distance: {confirmation?.distance} miles. Pickup and return times are not supported by this API.</p>
+                      <button onClick={() => navigate(`/verify/${confirmation.booking_id}`)} className="w-full py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
+                        Continue to OTP verification
                       </button>
                     </div>
                   </>

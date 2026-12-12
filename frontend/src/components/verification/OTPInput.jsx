@@ -1,0 +1,6 @@
+import { useRef } from 'react';
+export default function OTPInput({value,onChange,disabled=false}){
+ const refs=useRef([]);
+ const paste=(event,index)=>{event.preventDefault();const digits=event.clipboardData.getData('text').replace(/\D/g,'').slice(0,6-index);const next=(value.padEnd(6,' ').slice(0,index)+digits+value.padEnd(6,' ').slice(index+digits.length)).slice(0,6).trimEnd();onChange(next);refs.current[Math.min(5,index+digits.length)]?.focus();};
+ return <div className="otp-input" role="group" aria-label="Six-digit booking OTP">{Array.from({length:6},(_,i)=><input key={i} ref={node=>{refs.current[i]=node;}} aria-label={`OTP digit ${i+1}`} autoComplete={i===0?'one-time-code':'off'} inputMode="numeric" pattern="[0-9]" maxLength={1} value={value[i]?.trim()||''} disabled={disabled} onPaste={event=>paste(event,i)} onChange={event=>{const digit=event.target.value.replace(/\D/g,'').slice(-1);const next=value.padEnd(6,' ').split('');next[i]=digit||' ';onChange(next.join('').trimEnd());if(digit)refs.current[Math.min(i+1,5)]?.focus();}} onKeyDown={event=>{if(event.key==='Backspace'&&!value[i]?.trim())refs.current[Math.max(0,i-1)]?.focus();if(event.key==='ArrowLeft')refs.current[Math.max(0,i-1)]?.focus();if(event.key==='ArrowRight')refs.current[Math.min(5,i+1)]?.focus();}}/>)}</div>;
+}
