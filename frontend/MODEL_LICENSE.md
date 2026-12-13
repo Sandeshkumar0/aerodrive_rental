@@ -25,3 +25,5 @@ Both are free under the Unsplash License: https://unsplash.com/license . They ar
 ## Design reference
 
 Porsche's official model overview informed the restrained typography, whitespace, and specification hierarchy: https://www.porsche.com/international/models/911/ . No Porsche UI assets or photography were copied.
+
+Cinematic branch additions: road geometry, lane motion, lighting and camera path are original AeroDrive code. Fonts are locally bundled from Fontsource: Space Grotesk, Inter Variable and JetBrains Mono under SIL OFL 1.1; license texts are available in `public/licenses`. The VibeFather 3D product-launch page was consulted for design-system inspiration only; its lamp, source code, and proprietary assets were not copied. The Ferrari asset remains two-seat with no articulated doors.

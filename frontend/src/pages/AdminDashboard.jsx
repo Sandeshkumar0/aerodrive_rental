@@ -52,14 +52,14 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    loadAdminData();
+    const initial = setTimeout(loadAdminData, 0);
     const interval = setInterval(() => {
       fetch(apiUrl('/api/admin/safety-logs/'), { headers: authHeaders() })
         .then(res => res.json())
         .then(setLogs)
         .catch(() => {});
     }, 5000);
-    return () => clearInterval(interval);
+    return () => { clearTimeout(initial); clearInterval(interval); };
   }, []);
 
   const filteredBookings = useMemo(() => {

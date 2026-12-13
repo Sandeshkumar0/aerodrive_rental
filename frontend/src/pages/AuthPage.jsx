@@ -1,102 +1,18 @@
 import { apiUrl } from '../api';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, UserPlus } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { setStoredAuth } from '../auth';
-
-export default function AuthPage({ mode }) {
-  const isSignup = mode === 'signup';
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      const res = await fetch(apiUrl(`/api/auth/${isSignup ? 'register' : 'login'}/`), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, password })
-      });
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setError(data.error || 'Authentication failed');
-      } else {
-        setStoredAuth(data);
-        navigate('/fleet');
-      }
-    } catch {
-      setError('Could not connect to AeroDrive auth.');
-    }
-
-    setLoading(false);
-  };
-
-  return (
-    <div className="min-h-screen pt-24 pb-20 px-4 flex items-center justify-center relative overflow-hidden">
-      <div className="absolute inset-0 mesh-bg opacity-80"></div>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-panel w-full max-w-md rounded-3xl border border-white/10 p-8 relative z-10"
-      >
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            {isSignup ? <UserPlus className="w-8 h-8" /> : <LogIn className="w-8 h-8" />}
-          </div>
-          <h1 className="text-3xl font-black font-display text-white">
-            {isSignup ? 'Create Account' : 'Login'}
-          </h1>
-          <p className="text-zinc-400 mt-2">
-            {isSignup ? 'Join AeroDrive to book your vehicle.' : 'Continue to your AeroDrive fleet.'}
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {isSignup && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-2">Full Name</label>
-                <input value={name} onChange={e => setName(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-2">Phone</label>
-                <input value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-              </div>
-            </>
-          )}
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-2">Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-2">Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-          </div>
-
-          {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">{error}</div>}
-
-          <button className="w-full py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
-            {loading ? 'Please wait...' : isSignup ? 'Sign Up' : 'Login'}
-          </button>
-        </form>
-
-        <p className="text-center text-zinc-400 text-sm mt-6">
-          {isSignup ? 'Already registered?' : 'New to AeroDrive?'}{' '}
-          <Link to={isSignup ? '/login' : '/signup'} className="text-emerald-400 hover:text-emerald-300 font-bold">
-            {isSignup ? 'Login' : 'Sign up'}
-          </Link>
-        </p>
-      </motion.div>
-    </div>
-  );
+import { safeReturnPath } from '../bookingDraft';
+export default function AuthPage({mode}){
+ const signup=mode==='signup',location=useLocation(),navigate=useNavigate();
+ const [fields,setFields]=useState({name:'',phone:'',email:'',password:''});
+ const [show,setShow]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false);const pending=useRef(false);
+ const returnPath=safeReturnPath(location.state?.from);
+ const update=e=>setFields({...fields,[e.target.name]:e.target.value});
+ const submit=async event=>{event.preventDefault();if(pending.current)return;pending.current=true;setError('');setLoading(true);
+ try{const response=await fetch(apiUrl(`/api/auth/${signup?'register':'login'}/`),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Authentication failed');setStoredAuth(data);navigate(returnPath);}
+ catch(error){setError(error.message==='Failed to fetch'?'Connection unavailable. Your booking draft is preserved; please retry.':error.message);}
+ finally{pending.current=false;setLoading(false);}};
+ return <div className="auth-page"><aside><p className="eyebrow">AERODRIVE / YOUR JOURNEY</p><h1>{signup?'A new road.':'Welcome back.'}</h1><p>Choose your drive. Keep your plans.<br/>Continue when you’re ready.</p><span>EXPLORE FIRST. SIGN IN WHEN IT MATTERS.</span></aside><section className="auth-form"><p className="eyebrow">{signup?'CREATE YOUR ACCOUNT':'SIGN IN'}</p><h2>{signup?'Make it yours.':'Continue the journey.'}</h2><form onSubmit={submit}>{signup&&<><label htmlFor="auth-name">Full name</label><input id="auth-name" name="name" value={fields.name} onChange={update} autoComplete="name" required/><label htmlFor="auth-phone">Phone</label><input id="auth-phone" name="phone" value={fields.phone} onChange={update} autoComplete="tel" required/></>}<label htmlFor="auth-email">Email</label><input id="auth-email" name="email" type="email" value={fields.email} onChange={update} autoComplete="email" required/><label htmlFor="auth-password">Password</label><div className="password-field"><input id="auth-password" name="password" type={show?'text':'password'} value={fields.password} onChange={update} autoComplete={signup?'new-password':'current-password'} required minLength={signup?6:undefined}/><button type="button" onClick={()=>setShow(!show)} aria-label={show?'Hide password':'Show password'}>{show?'Hide':'Show'}</button></div>{error&&<p className="field-error" role="alert">{error}</p>}<button className="journey-button" type="submit" disabled={loading}>{loading?'Connecting…':signup?'Create account':'Sign in'}<ArrowUpRight size={16}/></button></form><p className="auth-switch">{signup?'Already registered?':'New to AeroDrive?'} <Link to={signup?'/login':'/signup'} state={{from:returnPath}}>{signup?'Sign in':'Create account'}</Link></p><Link className="auth-guest" to={returnPath.startsWith('/fleet')?returnPath:'/fleet'}>Skip for now — Explore as Guest →</Link><small>Guest exploration never creates an authenticated session.</small></section></div>;
 }
