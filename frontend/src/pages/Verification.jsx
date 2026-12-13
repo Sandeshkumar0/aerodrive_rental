@@ -2,7 +2,6 @@ import { apiUrl } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, FileText, Fingerprint, KeySquare, Loader2, Navigation, ShieldCheck, Upload } from 'lucide-react';
-import { IKImage } from 'imagekitio-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { authHeaders } from '../auth';
 import OTPInput from '../components/verification/OTPInput';
@@ -291,7 +290,7 @@ export default function Verification() {
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
                     <h3 className="text-xl font-bold text-white mb-4 flex items-center"><Upload className="w-5 h-5 mr-2 text-emerald-400" /> Driver License</h3>
                     {licenseUrl ? (
-                      <IKImage src={licenseUrl} alt="Driver license" className="w-full h-64 object-cover rounded-xl mb-4 border border-white/10" />
+                      <img src={licenseUrl} alt="Driver license" className="w-full h-64 object-cover rounded-xl mb-4 border border-white/10" />
                     ) : (
                       <div className="w-full h-64 rounded-xl mb-4 border border-white/10 bg-slate-900 flex items-center justify-center text-zinc-500">No license uploaded</div>
                     )}
@@ -303,7 +302,7 @@ export default function Verification() {
                     <h3 className="text-xl font-bold text-white mb-4 flex items-center"><Camera className="w-5 h-5 mr-2 text-emerald-400" /> Current Driver</h3>
                     <div className="video-surface relative w-full h-64 bg-black rounded-xl overflow-hidden mb-4 border border-white/10">
                       {selfieUrl ? (
-                        <IKImage src={selfieUrl} alt="Current driver" className="w-full h-full object-cover" />
+                        <img src={selfieUrl} alt="Current driver" className="w-full h-full object-cover" />
                       ) : (
                         <><video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video><div className="camera-guide"/></>
                       )}

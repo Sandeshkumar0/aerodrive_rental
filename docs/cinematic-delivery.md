@@ -141,3 +141,9 @@ a257b40 perf: stabilize camera ownership and add static mobile fallback
 ## Additional live local API smoke
 
 Executed against http://127.0.0.1:5174/api (Vite proxy → Django on 8001 → isolated local SQLite), using a generated `example.invalid` account and console email backend. Registration, catalog, reservation creation, owned-booking lookup and cancellation returned 200; a competing reservation returned 409. The server total matched the existing daily-rate + distance rule. No production database/provider or real personal data was used. The synthetic reservation was canceled. This supplements mocked DOM tests; it is not a replacement for the remaining browser end-to-end scenarios.
+
+## Browser recovery follow-up
+
+The reopened browser exposed a startup crash: the root ImageKit provider required an endpoint even when API images already contained complete URLs. Removed that unnecessary provider and rendered those URLs with native images; backend ImageKit uploads are unchanged. Also made the decorative fleet-image overlay ignore pointer input so it cannot intercept vehicle-detail buttons.
+
+At desktop 1440×900, the Ferrari hero and overhead cabin rendered visibly. Explore, open-cabin, passenger selection and return-to-cinematic controls updated their states. At 390×844, the mobile menu expanded and navigated to the fleet, static preview loaded, and the Tesla guest booking form displayed and accepted date input. The sign-in button remained disabled despite visible date values, so live guest handoff is **not verified**; its automated draft/login contract passes. Repeated browser timeouts and delayed visual state prevented reliable animation/performance assertions. Real-device touch, FPS, camera, SMTP and biometric verification remain unverified before release.

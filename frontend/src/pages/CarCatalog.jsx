@@ -3,7 +3,6 @@ import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, MailCheck } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { IKImage } from 'imagekitio-react';
 import { authHeaders, getStoredAuth } from '../auth';
 import { readBookingDraft, saveBookingDraft, clearBookingDraft } from '../bookingDraft';
 
@@ -139,13 +138,13 @@ export default function CarCatalog() {
           >
             <div className="relative h-64 overflow-hidden bg-slate-900 transform-style-3d">
               <motion.button aria-label={`Explore ${car.make} ${car.model}`} onClick={()=>setDetailCar(car)} whileHover={{ scale: 1.05 }} transition={{ duration: 0.6 }} className="detail-trigger w-full h-full">
-                <IKImage
+                <img
                   src={car.image_url}
                   alt={`${car.make} ${car.model}`}
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                 />
               </motion.button>
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 to-transparent"></div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 to-transparent"></div>
               <div className="absolute top-4 right-4">
                 {car.availability ? (
                   <span className="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30 backdrop-blur-md">Available</span>
