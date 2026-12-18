@@ -1,10 +1,14 @@
 import { apiUrl } from '../api';
 import { lazy, Suspense, useRef, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, IndianRupee, MailCheck } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { IndianRupee } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { IKImage } from 'imagekitio-react';
 import { authHeaders, getStoredAuth } from '../auth';
+
+const formatPrice = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0,
+}).format;
 
 const VehicleViewer = lazy(() => import('../components/VehicleViewer'));
 
@@ -16,6 +20,11 @@ export default function CarCatalog() {
   const detailDialog = useRef(null);
   useEffect(() => { if (detailCar) detailDialog.current?.showModal(); else detailDialog.current?.close(); }, [detailCar]);
   const [selectedCar, setSelectedCar] = useState(null);
+  const bookingDialog = useRef(null);
+  useEffect(() => {
+    if (selectedCar) bookingDialog.current?.showModal();
+    else bookingDialog.current?.close();
+  }, [selectedCar]);
   const [bookingStep, setBookingStep] = useState('details');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -50,12 +59,16 @@ export default function CarCatalog() {
       return;
     }
     setSelectedCar(car);
+    setStartDate('');
+    setEndDate('');
+    setDistance(100);
     setBookingStep('details');
     setBillAmount(null);
     setBookingError('');
   };
 
-  const handleBookingRequest = async () => {
+  const handleBookingRequest = async (event) => {
+    event.preventDefault();
     const user = getCurrentUser();
     if (!user) {
       navigate('/login');
@@ -82,6 +95,7 @@ export default function CarCatalog() {
         setBookingError(data.error || 'Booking failed. Please try again.');
       } else {
         setBillAmount(data.total_cost);
+        setCars(current => current.map(car => car.id === selectedCar.id ? { ...car, availability: false } : car));
         setBookingStep('success');
       }
     } catch (e) {
@@ -93,6 +107,10 @@ export default function CarCatalog() {
     }
   };
 
+  const today = new Date().toLocaleDateString('sv-SE');
+  const tripDays = startDate && endDate && endDate >= startDate
+    ? Math.max(1, (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000)
+    : 0;
   const filteredCars = filter === 'All' ? cars : cars.filter(c => c.type.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -205,84 +223,56 @@ export default function CarCatalog() {
         {detailCar.showcase?<p>Drag the model to explore its exterior and cabin from every angle. Ferrari 458 Italia by vicent091036, CC BY 4.0, via Three.js. Materials and lighting adapted. Showcase only; not a bookable rental. This asset has no separate door animation.</p>:detailCar.inspiration?<p>Real automotive photography, free under the Unsplash License. Photo by <a href={detailCar.source}>{detailCar.credit}</a>. This vehicle is inspiration and is not part of the rental inventory.</p>:<><div className="detail-specs"><div><span>DAILY RATE</span><strong>₹{detailCar.price_per_day}</strong></div><div><span>POWER</span><strong>{detailCar.horsepower} HP</strong></div><div><span>RANGE</span><strong>{detailCar.range_miles} mi</strong></div></div><p>{detailCar.type} · {detailCar.features}</p><p>{detailCar.availability?'Available to reserve.':'Currently unavailable.'}</p><button disabled={!detailCar.availability} className="reserve" onClick={()=>{setDetailCar(null);beginBooking(detailCar);}}>Reserve this vehicle ↗</button></>}
         </div></>}
       </dialog>
-      {/* Booking Modal */}
-      <AnimatePresence>
+      <dialog ref={bookingDialog} className="booking-dialog" aria-labelledby="booking-title"
+        onCancel={event => {
+          event.preventDefault();
+          if (!submitting.current) setSelectedCar(null);
+        }}>
         {selectedCar && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="glass-panel w-full max-w-lg rounded-3xl overflow-hidden border border-white/10"
-            >
-              <div className="p-8">
-                <h3 className="text-3xl font-black font-display text-white mb-2">Book {selectedCar.make} {selectedCar.model}</h3>
-                
-                {bookingStep === 'details' && (
-                  <>
-                    <p className="text-zinc-400 mb-8">Select your dates to proceed.</p>
-                    <div className="space-y-6">
-                      <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">Start Date</label>
-                        <div className="relative">
-                          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-5 h-5" />
-                          <input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">End Date</label>
-                        <div className="relative">
-                          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-5 h-5" />
-                          <input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-zinc-300 mb-2">Estimated Distance (miles)</label>
-                        <input type="number" value={distance} onChange={e=>setDistance(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-                      </div>
-                      <div className="flex gap-4 pt-4">
-                        <button onClick={() => setSelectedCar(null)} className="flex-1 py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors">Cancel</button>
-                        <button disabled={!startDate || !endDate || loading} onClick={handleBookingRequest} className="flex-1 py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                          {loading ? 'Processing...' : 'Confirm Booking'}
-                        </button>
-                      </div>
-                      {bookingError && (
-                        <div role="alert" className="mt-4 bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">
-                          {bookingError}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {bookingStep === 'success' && (
-                  <>
-                    <div className="text-center py-4">
-                      <MailCheck className="w-16 h-16 text-emerald-400 mx-auto mb-4" />
-                      <h4 className="text-2xl font-bold text-white mb-2">Booking Confirmed!</h4>
-                      <p className="text-zinc-400 mb-6">Check your email for the OTP. Use it when you start this rental.</p>
-                      {billAmount && (
-                        <div className="bg-white/5 p-4 rounded-xl border border-white/10 text-center mb-6">
-                          <p className="text-zinc-400 text-sm">Estimated Total Bill</p>
-                          <p className="text-3xl font-bold text-emerald-400 flex items-center justify-center"><IndianRupee className="w-6 h-6"/>{billAmount}</p>
-                        </div>
-                      )}
-                      <button onClick={() => navigate('/reservations')} className="w-full py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
-                        View My Reservations
-                      </button>
-                    </div>
-                  </>
-                )}
+          <>
+            <h2 id="booking-title">{bookingStep === 'success' ? 'Reservation saved' : 'Reserve your car'}</h2>
+            <p>{selectedCar.make} {selectedCar.model}</p>
+            {bookingStep === 'details' ? (
+              <form className="rental-form" onSubmit={handleBookingRequest}>
+                <div className="booking-dates">
+                  <label htmlFor="rental-start">Pickup date
+                    <input id="rental-start" type="date" required min={today} value={startDate} onChange={e => {
+                      setStartDate(e.target.value);
+                      if (endDate && endDate < e.target.value) setEndDate('');
+                    }} />
+                  </label>
+                  <label htmlFor="rental-end">Return date
+                    <input id="rental-end" type="date" required min={startDate || today} value={endDate} onChange={e => setEndDate(e.target.value)} />
+                  </label>
+                </div>
+                <label htmlFor="rental-distance">Estimated distance (miles)
+                  <input id="rental-distance" type="number" required min="0" step="1" value={distance} onChange={e => setDistance(e.target.value)} />
+                </label>
+                <div className="booking-price">
+                  <p>{formatPrice(selectedCar.price_per_day)} per day + {formatPrice(10)} per mile</p>
+                  {tripDays > 0 && distance !== '' && Number(distance) >= 0 && (
+                    <p>Estimated total <strong>{formatPrice(selectedCar.price_per_day * tripDays + Number(distance) * 10)}</strong></p>
+                  )}
+                </div>
+                {bookingError && <p role="alert" className="rental-error">{bookingError}</p>}
+                <div className="booking-actions">
+                  <button type="button" disabled={loading} onClick={() => setSelectedCar(null)}>Cancel</button>
+                  <button type="submit" className="rental-primary" disabled={loading}>
+                    {loading ? 'Saving…' : 'Confirm reservation'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="rental-form">
+                <p>Pickup {startDate} · Return {endDate}</p>
+                <p>Estimated total <strong>{formatPrice(billAmount)}</strong></p>
+                <p>Open your reservation to verify your pickup code and complete the driver checks.</p>
+                <button type="button" className="rental-primary" onClick={() => navigate('/reservations')}>View reservations</button>
               </div>
-            </motion.div>
-          </motion.div>
+            )}
+          </>
         )}
-      </AnimatePresence>
+      </dialog>
     </div>
   );
 }
