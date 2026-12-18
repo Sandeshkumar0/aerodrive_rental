@@ -1,8 +1,6 @@
 import { apiUrl } from '../api';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, UserPlus } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { setStoredAuth } from '../auth';
 
 export default function AuthPage({ mode }) {
@@ -17,6 +15,7 @@ export default function AuthPage({ mode }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setError('');
     setLoading(true);
 
@@ -35,68 +34,50 @@ export default function AuthPage({ mode }) {
         navigate('/fleet');
       }
     } catch {
-      setError('Could not connect to AeroDrive auth.');
+      setError('Could not connect. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 flex items-center justify-center relative overflow-hidden">
-      <div className="absolute inset-0 mesh-bg opacity-80"></div>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-panel w-full max-w-md rounded-3xl border border-white/10 p-8 relative z-10"
-      >
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            {isSignup ? <UserPlus className="w-8 h-8" /> : <LogIn className="w-8 h-8" />}
-          </div>
-          <h1 className="text-3xl font-black font-display text-white">
-            {isSignup ? 'Create Account' : 'Login'}
-          </h1>
-          <p className="text-zinc-400 mt-2">
-            {isSignup ? 'Join AeroDrive to book your vehicle.' : 'Continue to your AeroDrive fleet.'}
-          </p>
-        </div>
+    <main className="auth-layout">
+      <section className="auth-card" aria-labelledby="auth-title">
+        <h1 id="auth-title">{isSignup ? 'Create an account' : 'Log in'}</h1>
+        <p>{isSignup ? 'Use your account to reserve a car and manage your trips.' : 'Access your reservations and book your next car.'}</p>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="rental-form">
           {isSignup && (
             <>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-2">Full Name</label>
-                <input value={name} onChange={e => setName(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-2">Phone</label>
-                <input value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-              </div>
+              <label htmlFor="auth-name">Full name
+                <input id="auth-name" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} />
+              </label>
+              <label htmlFor="auth-phone">Phone number
+                <input id="auth-phone" type="tel" autoComplete="tel" required value={phone} onChange={e => setPhone(e.target.value)} />
+              </label>
             </>
           )}
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-2">Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-2">Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors" />
-          </div>
+          <label htmlFor="auth-email">Email address
+            <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+          </label>
+          <label htmlFor="auth-password">Password
+            <input id="auth-password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'}
+              required minLength={isSignup ? 6 : undefined} aria-describedby={isSignup ? 'password-hint' : undefined}
+              value={password} onChange={e => setPassword(e.target.value)} />
+            {isSignup && <small id="password-hint">Use at least 6 characters.</small>}
+          </label>
 
-          {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">{error}</div>}
-
-          <button className="w-full py-3 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
-            {loading ? 'Please wait...' : isSignup ? 'Sign Up' : 'Login'}
+          {error && <p className="rental-error" role="alert">{error}</p>}
+          <button type="submit" className="rental-primary" disabled={loading}>
+            {loading ? 'Please wait…' : isSignup ? 'Create account' : 'Log in'}
           </button>
         </form>
 
-        <p className="text-center text-zinc-400 text-sm mt-6">
-          {isSignup ? 'Already registered?' : 'New to AeroDrive?'}{' '}
-          <Link to={isSignup ? '/login' : '/signup'} className="text-emerald-400 hover:text-emerald-300 font-bold">
-            {isSignup ? 'Login' : 'Sign up'}
-          </Link>
+        <p className="auth-switch">
+          {isSignup ? 'Already have an account?' : 'New to AeroDrive?'}{' '}
+          <Link to={isSignup ? '/login' : '/signup'}>{isSignup ? 'Log in' : 'Sign up'}</Link>
         </p>
-      </motion.div>
-    </div>
+      </section>
+    </main>
   );
 }

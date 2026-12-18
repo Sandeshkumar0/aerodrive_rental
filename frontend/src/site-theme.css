@@ -23,3 +23,55 @@ body{background:var(--paper)!important;background-image:none!important;color:var
 .collection .featured-studio {
   margin-top: clamp(3rem, 8vw, 6rem);
 }
+
+.auth-layout {
+  min-height: 85vh;
+  display: grid;
+  place-items: center;
+  padding: 7rem 1rem 4rem;
+}
+.auth-card {
+  width: min(100%, 29rem);
+  background: var(--surface);
+  color: var(--ink);
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid var(--line);
+}
+.auth-card h1, .booking-dialog h2 {
+  font: 400 clamp(2rem, 5vw, 3rem)/1.05 Georgia, serif;
+  margin: 0 0 .75rem;
+}
+.rental-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.rental-form label {
+  display: grid;
+  gap: .35rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.rental-form input {
+  width: 100%;
+  padding: .65rem .75rem;
+  color: var(--ink);
+  background: #f8f8f3;
+  border: 1px solid #788579;
+  border-radius: .25rem;
+  font: inherit;
+}
+.rental-form small { font-weight: 400; }
+.rental-primary {
+  display: block;
+  padding: .7rem 1rem;
+  background: var(--ink);
+  color: #fff;
+  text-align: center;
+  border-radius: .25rem;
+  font-weight: 600;
+}
+.rental-primary:disabled { opacity: .65; cursor: wait; }
+.rental-error { color: #8b2323; }
+.auth-switch { margin-top: 1.25rem; font-size: .875rem; }
+.auth-switch a { text-decoration: underline; font-weight: 600; }
