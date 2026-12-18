@@ -12,26 +12,26 @@ const getStoredUser = () => {
 const isStartDateReached = (startDate) => {
   if (!startDate) return true;
   // Compare using local date (YYYY-MM-DD from backend)
-  const today = new Date();
-  const todayStr = today.toISOString().slice(0, 10);
-  return todayStr >= startDate;
+  return new Date().toLocaleDateString('sv-SE') >= startDate;
 };
 
 export default function MyReservations() {
   const [reservations, setReservations] = useState([]);
   const [user] = useState(getStoredUser);
   const [loading, setLoading] = useState(Boolean(user));
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!user) return;
 
     fetch(apiUrl(`/api/reservations/${user.id}/`), { headers: authHeaders() })
-      .then(res => res.json())
-      .then(data => {
-        setReservations(data);
-        setLoading(false);
+      .then(res => {
+        if (!res.ok) throw new Error('Reservation request failed');
+        return res.json();
       })
-      .catch(() => setLoading(false));
+      .then(setReservations)
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
   }, [user]);
 
   return (
@@ -48,6 +48,8 @@ export default function MyReservations() {
         <div className="flex justify-center items-center h-64">
           <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
         </div>
+      ) : loadFailed ? (
+        <p role="alert">We couldn’t load your reservations. Refresh to try again.</p>
       ) : reservations.length === 0 ? (
         <div className="text-center py-20 bg-white/5 rounded-3xl border border-white/10">
           <h3 className="text-xl text-white font-semibold mb-4">No reservations found</h3>
