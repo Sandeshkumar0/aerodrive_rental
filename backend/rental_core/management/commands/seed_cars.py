@@ -25,7 +25,7 @@ class Command(BaseCommand):
                 "price_per_day": 199, "range_miles": 396, "horsepower": 1020,
                 "image_url": "https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
                 "availability": True,
-                "features": "Autopilot, Bio-Weapon Defense Mode, 17-inch Cinematic Display"
+                "features": "Autopilot, 17-inch Cinematic Display"
             },
             {
                 "id": 2,
