@@ -60,12 +60,13 @@ export default function AuthPage({ mode }) {
           <label htmlFor="auth-email">Email address
             <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
           </label>
-          <label htmlFor="auth-password">Password
+          <div className="rental-field">
+            <label htmlFor="auth-password">Password</label>
             <input id="auth-password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'}
               required minLength={isSignup ? 6 : undefined} aria-describedby={isSignup ? 'password-hint' : undefined}
               value={password} onChange={e => setPassword(e.target.value)} />
             {isSignup && <small id="password-hint">Use at least 6 characters.</small>}
-          </label>
+          </div>
 
           {error && <p className="rental-error" role="alert">{error}</p>}
           <button type="submit" className="rental-primary" disabled={loading}>

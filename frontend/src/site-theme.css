@@ -46,6 +46,7 @@ body{background:var(--paper)!important;background-image:none!important;color:var
   gap: 1rem;
   margin-top: 1.5rem;
 }
+.rental-field { display: grid; gap: .35rem; }
 .rental-form label {
   display: grid;
   gap: .35rem;
