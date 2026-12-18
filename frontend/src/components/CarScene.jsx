@@ -11,7 +11,7 @@ function Studio({progress,reduced}) {
     const near=Math.sin(Math.min(p,1)*Math.PI)*1.4;
     camera.position.lerp(new Vector3(5-near,2.1,6-near),t);camera.lookAt(0,0.65,0);
   });
-  return <><group ref={car} position={[0,-0.65,0]}><FerrariModel paint="#344c43"/></group><Environment resolution={128}><Lightformer intensity={4} position={[0,5,0]} rotation={[Math.PI/2,0,0]} scale={[12,5,1]}/><Lightformer intensity={3} position={[-4,2,0]} rotation={[0,Math.PI/2,0]} scale={[8,2,1]}/></Environment></>;
+  return <><group ref={car} position={[0,-0.65,0]}><FerrariModel paint="#146bd1" iridescence={0.95}/></group><Environment resolution={128}><Lightformer intensity={4} position={[0,5,0]} rotation={[Math.PI/2,0,0]} scale={[12,5,1]}/><Lightformer color="#ffc386" intensity={3} position={[-4,2,0]} rotation={[0,Math.PI/2,0]} scale={[8,2,1]}/></Environment></>;
 }
 class SceneBoundary extends Component {
  state={failed:false};static getDerivedStateFromError(){return{failed:true};}
