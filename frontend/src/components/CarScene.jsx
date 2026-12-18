@@ -1,5 +1,5 @@
-import { Component, Suspense, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Component, Suspense, useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Shadow } from '@react-three/drei';
 import { Vector3 } from 'three';
 import FerrariModel from './FerrariModel';
@@ -35,31 +35,36 @@ function Road({ markings }) {
 
 function Drive({ progress, reduced }) {
   const car = useRef(null);
-  const wheelGroups = useRef(null);
+  const wheels = useRef([]);
   const markings = useRef(null);
   const cameraTarget = useRef(new Vector3());
+  const invalidate = useThree(state => state.invalidate);
+
+  useEffect(() => {
+    if (!reduced) return progress.on('change', () => invalidate());
+  }, [progress, reduced, invalidate]);
 
   useFrame(({ camera, size }) => {
     const scroll = reduced ? 0 : progress.get();
     const distance = scroll * 65;
     const angle = 0.73 + Math.sin(scroll * Math.PI) * 0.44;
     const narrow = size.width <= 800;
-    const radius = Math.max(7.2, 6.3 * size.height / size.width);
+    const radius = Math.max(8.8, 6.3 * size.height / size.width);
 
     car.current.position.z = -scroll * 2;
     markings.current.position.z = distance % dashSpacing;
-    for (const { part, start } of wheelGroups.current) {
-      part.rotation.x = start - (distance + scroll * 2) / wheelRadius;
+    for (const hub of wheels.current) {
+      hub.rotation.x = - (distance + scroll * 2) / wheelRadius;
     }
 
     camera.position.set(Math.sin(angle) * radius, 2.7 + scroll, -Math.cos(angle) * radius - scroll * 2);
-    cameraTarget.current.set(narrow ? 0 : 1.9, 0.6, -scroll * 2 + (narrow ? 0 : 1.4));
+    cameraTarget.current.set(narrow ? 0.2 : 1.15, 0.6, -scroll * 2 + (narrow ? 0 : 0.95));
     camera.lookAt(cameraTarget.current);
   });
 
   function attachModel(group) {
     if (!group) return;
-    const wheels = [];
+    const hubs = [];
     for (const name of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
       const wheel = group.getObjectByName(name);
       if (!wheel) continue;
@@ -70,20 +75,22 @@ function Drive({ progress, reduced }) {
       hub.rotation.set(0, 0, 0);
       wheel.add(hub);
       hub.add(...rollingParts);
-      wheels.push({ part: hub, start: hub.rotation.x });
+      hubs.push(hub);
     }
-    wheelGroups.current = wheels;
+    wheels.current = hubs;
     return () => {
-      for (const { part } of wheels) {
-        const wheel = part.parent;
-        wheel.add(...part.children);
-        wheel.remove(part);
+      for (const hub of hubs) {
+        const wheel = hub.parent;
+        wheel.add(...hub.children);
+        wheel.remove(hub);
       }
+      wheels.current = [];
     };
   }
 
   return (
     <>
+      <fog attach="fog" args={['#deded5', 14, 33]} />
       <Road markings={markings} />
       <group ref={car} position={[0.55, 0, 0]}>
         <Shadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]} scale={[2.8, 5.3, 1]} opacity={0.6} />
@@ -117,7 +124,7 @@ export default function CarScene({ progress, reduced }) {
     <SceneBoundary>
       <Canvas
         dpr={[1, 1.5]}
-        frameloop={reduced ? 'demand' : 'always'}
+        frameloop="demand"
         camera={{ fov: 36, far: 75 }}
         gl={{ alpha: true, antialias: true }}
         fallback={<div className="scene-fallback">3D preview unavailable</div>}
