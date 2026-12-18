@@ -115,13 +115,13 @@ export default function CarCatalog() {
 
   return (
     <div className="collection min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      
+
       <div className="mb-12 flex flex-col md:flex-row justify-between items-end gap-6">
         <div>
           <h1 className="text-5xl font-black font-display tracking-tight text-white mb-2">Rental cars</h1>
           <p className="text-zinc-400">Compare daily rates and choose a car for your trip.</p>
         </div>
-        
+
         {/* Sticky Filter Bar */}
         <div className="collection-filters flex space-x-2 bg-slate-900/80 p-2 rounded-xl border border-white/5 backdrop-blur-xl">
           {['All', 'Sedan', 'SUV', 'Electric'].map(f => (
@@ -163,7 +163,7 @@ export default function CarCatalog() {
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                 />
               </motion.button>
-              
+
               <div className="absolute top-4 right-4">
                 {car.availability ? (
                   <span className="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30 backdrop-blur-md">Available</span>
@@ -172,7 +172,7 @@ export default function CarCatalog() {
                 )}
               </div>
             </div>
-            
+
             <div className="p-6 flex flex-col flex-grow relative z-10 bg-slate-950">
               <div className="flex justify-between items-start mb-4">
                 <div>
@@ -184,20 +184,20 @@ export default function CarCatalog() {
                   <span className="text-zinc-500 text-sm">/day</span>
                 </div>
               </div>
-              
+
               <div className="flex gap-2 mb-6">
                 <span className="bg-white/5 text-zinc-300 text-xs px-2 py-1 rounded border border-white/10">{car.type}</span>
                 <span className="bg-white/5 text-zinc-300 text-xs px-2 py-1 rounded border border-white/10">{car.range_miles} mi</span>
                 <span className="bg-white/5 text-zinc-300 text-xs px-2 py-1 rounded border border-white/10">{car.horsepower} HP</span>
               </div>
-              
+
               <button className="detail-button" onClick={()=>setDetailCar(car)}>Explore this vehicle <span>↗</span></button>
-              <button 
+              <button
                 onClick={() => car.availability && beginBooking(car)}
                 disabled={!car.availability}
                 className={`mt-auto w-full py-3 rounded-xl font-bold transition-all flex items-center justify-center space-x-2 ${
-                  car.availability 
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' 
+                  car.availability
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                     : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                 }`}
               >
