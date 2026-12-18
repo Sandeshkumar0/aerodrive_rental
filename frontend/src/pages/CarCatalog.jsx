@@ -15,6 +15,7 @@ const VehicleViewer = lazy(() => import('../components/VehicleViewer'));
 export default function CarCatalog() {
   const [cars, setCars] = useState([]);
   const [fleetStatus, setFleetStatus] = useState('loading');
+  const [showStudio, setShowStudio] = useState(false);
   const [filter, setFilter] = useState('All');
   const [detailCar, setDetailCar] = useState(null);
   const detailDialog = useRef(null);
@@ -210,7 +211,13 @@ export default function CarCatalog() {
 
       <section className="featured-studio" aria-label="Ferrari design showcase">
         <div><p className="eyebrow">3D SHOWCASE</p><h2>Ferrari 458 Italia</h2><p>Rotate the model to explore the exterior and cabin.</p><button onClick={() => setDetailCar({showcase:true,make:'Ferrari',model:'458 Italia'})}>Open the 3D viewer ↗</button></div>
-        <Suspense fallback={<div className="vehicle-viewer">Loading the studio…</div>}><VehicleViewer/></Suspense>
+        {showStudio ? (
+          <Suspense fallback={<div className="vehicle-viewer">Loading the studio…</div>}><VehicleViewer /></Suspense>
+        ) : (
+          <button type="button" className="studio-preview" onClick={() => setShowStudio(true)}>
+            Load the interactive car
+          </button>
+        )}
       </section>
       <div className="inspiration-grid">
         {[{make:'Ferrari',model:'458 Italia',image_url:'https://images.unsplash.com/photo-1542754725-7eeb45c3ae5d?auto=format&fit=crop&w=1100&q=85',credit:'Viktor Theo',source:'https://unsplash.com/photos/7nn15fCDL4w'}, {make:'Lamborghini',model:'Aventador',image_url:'https://images.unsplash.com/photo-1658140917225-bd53664c13f6?auto=format&fit=crop&w=1100&q=85',credit:'Stephan Louis',source:'https://unsplash.com/photos/ulI87xZjL9U'}].map(c=><article key={c.make}><button onClick={()=>setDetailCar({...c,inspiration:true})}><img src={c.image_url} alt={`${c.make} ${c.model}`} loading="lazy"/><span>{c.make} <i>{c.model}</i> ↗</span></button><small>Design inspiration · Photo: <a href={c.source}>{c.credit} / Unsplash</a> · Not available to book</small></article>)}
