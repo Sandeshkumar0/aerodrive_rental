@@ -24,6 +24,8 @@ export default function Verification() {
   const { bookingId } = useParams();
   const [step, setStep] = useState(1);
   const [otp, setOtp] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
   const [licenseUrl, setLicenseUrl] = useState('');
   const [selfieUrl, setSelfieUrl] = useState('');
   const [isScanning, setIsScanning] = useState(false);
@@ -69,6 +71,28 @@ export default function Verification() {
       }
     };
   }, [step]);
+
+  const resendCode = async () => {
+    setSendingCode(true);
+    setCodeSent(false);
+    setError('');
+    try {
+      const res = await fetch(apiUrl(`/api/booking/${bookingId}/pickup-code/`), {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error || 'Could not send a code.');
+      else {
+        setOtp('');
+        setCodeSent(true);
+      }
+    } catch {
+      setError('Could not send a code. Please try again.');
+    } finally {
+      setSendingCode(false);
+    }
+  };
 
   const verifyOtp = async () => {
     setIsScanning(true);
@@ -262,13 +286,17 @@ export default function Verification() {
                 <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto">
                   <KeySquare className="w-10 h-10" />
                 </div>
-                <h3 className="text-2xl font-bold text-white">Enter Email OTP</h3>
-                <p className="text-zinc-400">Use the 6-digit code sent when you booked this vehicle.</p>
-                <input type="text" value={otp} onChange={e=>setOtp(e.target.value)} placeholder="000000" className="w-full max-w-xs mx-auto bg-slate-900 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors text-center tracking-[0.5em] text-2xl font-mono" />
+                <h3 className="text-2xl font-bold text-white">Enter your pickup code</h3>
+                <p className="text-zinc-400">Enter the six-digit code from your email. Codes expire after five minutes.</p>
+                <input type="text" aria-label="Pickup code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value)} placeholder="000000" className="w-full max-w-xs mx-auto bg-slate-900 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors text-center tracking-[0.5em] text-2xl font-mono" />
                 {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 max-w-xs mx-auto">{error}</div>}
-                <button onClick={verifyOtp} disabled={isScanning || otp.length < 6} className="w-full max-w-xs mx-auto py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                  {isScanning ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Fingerprint className="w-5 h-5" /><span>Verify OTP</span></>}
+                <button onClick={verifyOtp} disabled={isScanning || sendingCode || !/^\d{6}$/.test(otp)} className="w-full max-w-xs mx-auto py-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex justify-center items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {isScanning ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Fingerprint className="w-5 h-5" /><span>Verify code</span></>}
                 </button>
+                <button type="button" className="underline disabled:opacity-50" disabled={sendingCode || isScanning} onClick={resendCode}>
+                  {sendingCode ? 'Sending…' : 'Email a new pickup code'}
+                </button>
+                {codeSent && <p role="status">A new pickup code was sent to your email.</p>}
               </motion.div>
             )}
 

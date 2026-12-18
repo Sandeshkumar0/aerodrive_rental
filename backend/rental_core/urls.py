@@ -11,6 +11,7 @@ urlpatterns = [
     path('cars/', views.get_cars, name='get_cars'),
     path('book-car/', views.book_car, name='book_car'),
     path('booking/<str:booking_id>/', views.get_booking, name='get_booking'),
+    path('booking/<str:booking_id>/pickup-code/', views.resend_pickup_code, name='resend_pickup_code'),
     path('booking/<str:booking_id>/cancel/', views.cancel_booking, name='cancel_booking'),
     path('reservations/<str:user_id>/', views.get_reservations, name='get_reservations'),
     path('verify-aadhaar/', views.verify_aadhaar, name='verify_aadhaar'),

@@ -57,6 +57,41 @@ class ReservationLifecycleTests(TestCase):
         self.assertEqual(len(__import__('django.core.mail', fromlist=['outbox']).outbox), 1)
 
 
+    @patch('rental_core.views.otp_service.send_mock_sms')
+    @patch('rental_core.views.otp_service.generate_otp', side_effect=['111111', '222222'])
+    def test_expired_pickup_code_can_be_replaced_without_losing_reservation(self, *_):
+        token = self.signup()
+        cars = Collection('cars')
+        bookings = Collection('bookings')
+        cars.insert_one({
+            'id': 1, 'make': 'Sample', 'model': 'Car', 'image_url': 'https://example.invalid/car.jpg',
+            'price_per_day': 100, 'availability': True,
+        })
+        dates = {'car_id': 1, 'start_date': '2030-01-02', 'end_date': '2030-01-02'}
+        for fields in ({'distance': -1}, {'end_date': '2030-01-01'}, {'start_date': 'invalid'}):
+            self.assertEqual(self.post('/api/book-car/', {**dates, **fields}, token).status_code, 400)
+        self.assertTrue(cars.find_one({'id': 1})['availability'])
+
+        booked = self.post('/api/book-car/', {**dates, 'distance': 0}, token)
+        self.assertEqual(booked.status_code, 200)
+        self.assertEqual(booked.json()['total_cost'], 100)
+        booking_id = booked.json()['booking_id']
+        resend_url = f'/api/booking/{booking_id}/pickup-code/'
+        self.assertEqual(self.post(resend_url, {}, token).status_code, 429)
+        bookings.update_one({'id': booking_id}, {'$set': {'booking_otp_expires_at': '2000-01-01T00:00:00+00:00'}})
+        code = {'booking_id': booking_id, 'otp': '111111'}
+        self.assertEqual(self.post('/api/verify-otp/', code, token).status_code, 400)
+        self.assertEqual(bookings.find_one({'id': booking_id})['status'], 'pending')
+        self.assertFalse(cars.find_one({'id': 1})['availability'])
+
+        other = self.signup('other@example.invalid')
+        self.assertEqual(self.post(resend_url, {}, other).status_code, 404)
+        self.assertEqual(self.post(resend_url, {}, token).status_code, 200)
+        self.assertEqual(self.post('/api/verify-otp/', code, token).status_code, 400)
+        self.assertEqual(self.post('/api/verify-otp/', {**code, 'otp': '222222'}, token).status_code, 200)
+        self.assertTrue(bookings.find_one({'id': booking_id})['otp_verified'])
+
+
 @override_settings(ALLOWED_HOSTS=['testserver'], IMAGEKIT_PRIVATE_KEY='test-private-key')
 class UploadTests(ReservationLifecycleTests):
     # Keep these independent of the lifecycle test inherited from the helper.

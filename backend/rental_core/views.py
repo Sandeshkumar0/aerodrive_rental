@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
+from django.db import transaction
 from django.utils import timezone
 from pymongo import ReturnDocument
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -64,14 +65,13 @@ def _send_booking_otp(email, otp, booking_id):
     if not email:
         return False
 
-    send_mail(
+    return bool(send_mail(
         subject="AeroDrive - Your Car Access OTP",
         message=f"Your OTP to unlock booking {booking_id} is: {otp}",
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[email],
         fail_silently=True,
-    )
-    return True
+    ))
 
 
 def _auth_user(request):
@@ -279,7 +279,10 @@ def book_car(request):
         car_id = data.get('car_id')
         start_date = data.get('start_date')
         end_date = data.get('end_date')
-        distance = int(data.get('distance', 100))
+        distance = data.get('distance', 100)
+        if not re.fullmatch(r'[0-9]{1,9}', str(distance)):
+            return JsonResponse({"error": "Enter a non-negative whole number of miles"}, status=400)
+        distance = int(distance)
 
         if not start_date or not end_date:
             return JsonResponse({"error": "Start date and end date are required"}, status=400)
@@ -291,11 +294,16 @@ def book_car(request):
         if not car.get('availability', True):
             return JsonResponse({"error": "Car is not available"}, status=409)
         
-        # Calculate price based on days and distance
-        d1 = datetime.datetime.strptime(start_date, '%Y-%m-%d').date()
-        d2 = datetime.datetime.strptime(end_date, '%Y-%m-%d').date()
-        days = (d2 - d1).days or 1
-        
+        try:
+            d1 = datetime.date.fromisoformat(start_date)
+            d2 = datetime.date.fromisoformat(end_date)
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Enter valid pickup and return dates"}, status=400)
+        if d2 < d1:
+            return JsonResponse({"error": "Return date must be on or after pickup"}, status=400)
+        start_date, end_date = d1.isoformat(), d2.isoformat()
+        days = max(1, (d2 - d1).days)
+
         total_cost = (car.get('price_per_day', 0) * days) + (distance * 10) 
         
         booking_id = str(uuid.uuid4())
@@ -327,28 +335,62 @@ def book_car(request):
             "driver_selfie_url": "",
         }
 
-        reserved_car = cars_collection.find_one_and_update(
-            {"id": car_id, "availability": True},
-            {"$set": {"availability": False, "reserved_by": user_id, "reserved_booking": booking_id}},
-            return_document=ReturnDocument.AFTER,
-        )
+        with transaction.atomic():
+            reserved_car = cars_collection.find_one_and_update(
+                {"id": car_id, "availability": True},
+                {"$set": {"availability": False, "reserved_by": user_id, "reserved_booking": booking_id}},
+                return_document=ReturnDocument.AFTER,
+            )
 
-        if not reserved_car:
-            return JsonResponse({"error": "Car just got booked by someone else"}, status=409)
+            if not reserved_car:
+                return JsonResponse({"error": "Car just got booked by someone else"}, status=409)
 
-        bookings_collection.insert_one(booking)
-        
+            bookings_collection.insert_one(booking)
+
         otp_service.send_mock_sms("+91 98765 43210", otp)
-        _send_booking_otp(user_email, otp, booking_id)
-        
+        email_sent = _send_booking_otp(user_email, otp, booking_id)
+
         return JsonResponse({
             "booking_id": booking_id,
             "total_cost": total_cost,
             "days": days,
             "distance": distance,
-            "message": "Booking Confirmed! Check your email for OTP",
-            "otp_sent_to": user_email
+            "message": "Reservation saved",
+            "otp_sent_to": user_email if email_sent else None
         })
+
+
+@csrf_exempt
+def resend_pickup_code(request, booking_id):
+    if request.method != 'POST':
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+    user = _auth_user(request)
+    if not user:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    owner = {"id": booking_id, "user_id": str(user.id)}
+    booking = bookings_collection.find_one(owner)
+    if not booking:
+        return JsonResponse({"error": "Booking not found"}, status=404)
+    if booking["status"] not in ("pending", "reserved") or booking.get("otp_verified"):
+        return JsonResponse({"error": "This reservation cannot receive a new pickup code"}, status=409)
+
+    now = timezone.now()
+    expiry = _parse_expiry(booking.get("booking_otp_expires_at"))
+    if expiry and expiry - now > datetime.timedelta(minutes=4):
+        return JsonResponse({"error": "Wait a minute before requesting another code"}, status=429)
+
+    otp = otp_service.generate_otp()
+    updated = bookings_collection.find_one_and_update(
+        {**owner, "status": booking["status"], "otp_verified": booking.get("otp_verified"),
+         "booking_otp_expires_at": booking.get("booking_otp_expires_at")},
+        {"$set": {"booking_otp_hash": _otp_hash(otp, booking_id),
+                  "booking_otp_expires_at": (now + datetime.timedelta(minutes=5)).isoformat()}},
+    )
+    if not updated:
+        return JsonResponse({"error": "Reservation changed. Refresh and try again."}, status=409)
+    if not _send_booking_otp(user.email, otp, booking_id):
+        return JsonResponse({"error": "The code could not be emailed. Try again in a minute."}, status=503)
+    return JsonResponse({"sent": True})
 
 
 @csrf_exempt
@@ -369,14 +411,13 @@ def verify_otp(request):
         if not booking:
             return JsonResponse({"error": "Booking not found"}, status=404)
 
+        if booking["status"] not in ("pending", "reserved"):
+            return JsonResponse({"error": "This reservation is no longer awaiting pickup"}, status=409)
+        if action == 'confirm_booking' and booking.get('otp_verified'):
+            return JsonResponse({"success": True, "bill": booking.get('total_cost')})
+
         valid, error = _booking_otp_is_valid(booking, otp)
         if not valid:
-            if error == "OTP expired":
-                bookings_collection.update_one(
-                    {"id": booking_id},
-                    {"$set": {"status": "canceled", "otp_verified": False}},
-                )
-                _release_car_for_booking(booking)
             return JsonResponse({"error": error}, status=400)
         
         if action == 'confirm_booking':
