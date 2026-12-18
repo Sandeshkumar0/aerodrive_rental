@@ -12,3 +12,50 @@
   padding: 4px 7px;
   opacity: 1;
 }
+
+/* Keep the primary rental action ahead of the interactive demo. */
+.journey .intro {
+  min-height: max(640px, calc(100svh - 80px));
+  align-items: center;
+}
+.journey .intro .chapter-copy {
+  align-self: center;
+  padding-top: 0;
+}
+.journey .intro h1 {
+  font-size: clamp(60px, 6vw, 92px);
+  letter-spacing: -.06em;
+}
+.journey .scroll-cue {
+  align-items: center;
+  font: 14px Arial, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  margin-top: 25px;
+}
+.chapter-nav a {
+  width: 28px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+}
+.chapter-dot {
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.chapter-nav a[aria-current] .chapter-dot {
+  background: currentColor;
+}
+.studio-caption {
+  font: 11px Arial, sans-serif;
+  letter-spacing: .02em;
+}
+@media (max-width: 800px) {
+  .journey .intro .chapter-copy { padding-top: 24px; }
+  .journey .intro h1 { font-size: clamp(48px, 10vw, 72px); }
+  .journey .intro h1 br { display: none; }
+  .journey .intro { padding-top: 55svh; }
+  .chapter-nav { gap: 4px; }
+}
