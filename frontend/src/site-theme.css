@@ -14,3 +14,12 @@ body{background:var(--paper)!important;background-image:none!important;color:var
 @media(min-width:1450px){.atelier-logo small{display:block;font:8px monospace;letter-spacing:2px;margin-left:10px}}@media(max-width:850px){.atelier-desktop,.atelier-account{display:none}.atelier-menu{display:block}.atelier-header{padding:0 6%}.atelier-logo{font-size:24px}.atelier-footer{grid-template-columns:1fr}.collection{padding-top:40px!important}.collection>.mb-12{align-items:flex-start}.featured-studio{grid-template-columns:1fr}.featured-studio h2{font-size:36px}.vehicle-viewer{height:260px}.detail-content{padding:24px}.detail-photo{height:240px}.detail-specs{gap:12px}.detail-specs strong{font-size:19px}.detail-overlay{padding:12px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .inspiration-grid{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-bottom:55px}.inspiration-grid button{width:100%;text-align:left}.inspiration-grid img{width:100%;height:280px;object-fit:cover;transition:transform .5s}.inspiration-grid button:hover img{transform:scale(.98)}.inspiration-grid button>span{display:block;padding:18px 0;font:24px Georgia,serif;border-bottom:1px solid var(--line)}.inspiration-grid small{display:block;font-size:10px;line-height:1.7;padding-top:10px;color:var(--muted)}.inspiration-grid a{text-decoration:underline}dialog.vehicle-detail{border:0;padding:0;color:var(--ink);margin:auto}dialog.vehicle-detail::backdrop{background:#21352d99;backdrop-filter:blur(4px)}@media(max-width:600px){.inspiration-grid{grid-template-columns:1fr}.inspiration-grid img{height:230px}}
 #root .mesh-bg{background:var(--paper);background-image:none;opacity:1}#root [class~="bg-black"],#root [class~="bg-zinc-950"],#root [class~="bg-zinc-900"],#root [class~="bg-zinc-900/50"]{background:var(--surface)}#root [class*="border-zinc-"]{border-color:var(--line)}#root [class*="blur-["],#root [class~="blur-xl"]{display:none}#root [class~="text-red-300"],#root [class~="text-red-200"],#root [class~="text-red-400"]{color:#9b352c}#root [class~="text-amber-200"],#root [class~="text-amber-400"]{color:#805c1b}#root .video-surface{background:#101812}#root .video-surface [class~="text-white"]{color:white}#root .video-surface [class~="text-zinc-500"]{color:#b8c2b8}
+
+.fleet-status {
+  color: var(--ink);
+  margin: 0 0 1rem;
+  font-size: .875rem;
+}
+.collection .featured-studio {
+  margin-top: clamp(3rem, 8vw, 6rem);
+}

@@ -22,7 +22,7 @@ export default function Home() {
     <nav className="chapter-nav" aria-label="Experience chapters">{chapters.map((name,i)=><a key={name} aria-label={name} href={`#chapter-${i}`} aria-current={chapter===i?'step':undefined}><span className="chapter-dot" /></a>)}</nav>
     <section className="journey-chapter intro" id="chapter-0">
       <div className="chapter-copy">
-        <h1>Rent an<br />electric car.</h1>
+        <h1>Rent an<br />{' '}electric car.</h1>
         <p className="lede">Compare cars and daily rates, then choose your dates and reserve online.</p>
         <Link className="journey-button" to="/fleet">Browse cars <ArrowUpRight size={18} /></Link>
         <a className="scroll-cue" href="#chapter-1"><ArrowDown size={16} /> Explore the 3D demo</a>
