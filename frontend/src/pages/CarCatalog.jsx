@@ -3,7 +3,6 @@ import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { IndianRupee } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { IKImage } from 'imagekitio-react';
 import { authHeaders, getStoredAuth } from '../auth';
 
 const formatPrice = new Intl.NumberFormat('en-IN', {
@@ -158,8 +157,9 @@ export default function CarCatalog() {
           >
             <div className="relative h-64 overflow-hidden bg-slate-900 transform-style-3d">
               <motion.button aria-label={`Explore ${car.make} ${car.model}`} onClick={()=>setDetailCar(car)} whileHover={{ scale: 1.05 }} transition={{ duration: 0.6 }} className="detail-trigger w-full h-full">
-                <IKImage
+                <img
                   src={car.image_url}
+                  loading="lazy"
                   alt={`${car.make} ${car.model}`}
                   className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                 />

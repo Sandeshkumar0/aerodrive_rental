@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Calendar, Navigation, ShieldCheck } from 'lucide-react';
-import { IKImage } from 'imagekitio-react';
 import { authHeaders, getStoredAuth } from '../auth';
 
 const getStoredUser = () => {
@@ -72,7 +71,7 @@ export default function MyReservations() {
                 className="bg-slate-900 border border-white/10 rounded-3xl overflow-hidden group hover:border-emerald-500/50 transition-colors"
               >
                 <div className="h-48 overflow-hidden relative">
-                  <IKImage src={res.car_image} alt="Car" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={res.car_image} alt="Car" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider border border-white/10">
                     {res.status}
                   </div>
