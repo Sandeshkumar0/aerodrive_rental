@@ -41,7 +41,7 @@ export default function AuthPage({ mode }) {
   };
 
   return (
-    <main className="auth-layout">
+    <div className="auth-layout">
       <section className="auth-card" aria-labelledby="auth-title">
         <h1 id="auth-title">{isSignup ? 'Create an account' : 'Log in'}</h1>
         <p>{isSignup ? 'Use your account to reserve a car and manage your trips.' : 'Access your reservations and book your next car.'}</p>
@@ -79,6 +79,6 @@ export default function AuthPage({ mode }) {
           <Link to={isSignup ? '/login' : '/signup'}>{isSignup ? 'Log in' : 'Sign up'}</Link>
         </p>
       </section>
-    </main>
+    </div>
   );
 }
