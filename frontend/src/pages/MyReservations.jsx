@@ -89,8 +89,10 @@ export default function MyReservations() {
                       <span>{res.estimated_distance} miles est.</span>
                     </div>
                     <div className="flex items-center text-zinc-400">
-                      <span className="font-bold text-emerald-400 text-xl mr-3">${res.total_cost}</span>
-                      <span>Total Billed</span>
+                      <span className="font-bold text-emerald-400 text-xl mr-3">
+                        {Number(res.total_cost).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 })}
+                      </span>
+                      <span>Estimated total</span>
                     </div>
                   </div>
                   
