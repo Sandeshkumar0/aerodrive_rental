@@ -17,46 +17,39 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadAdminData = async () => {
+  const fetchAdminData = () => {
+    const headers = authHeaders();
+    const paths = ['bookings', 'cars', 'damage-reports', 'safety-logs'];
+    return Promise.all(paths.map(path => fetch(apiUrl(`/api/admin/${path}/`), { headers })))
+      .then(responses => {
+        if (responses.some(response => !response.ok)) throw new Error('Failed to load admin data');
+        return Promise.all(responses.map(response => response.json()));
+      })
+      .then(([bookingsData, carsData, damageData, logsData]) => {
+        setBookings(bookingsData);
+        setCars(carsData);
+        setDamageReports(damageData);
+        setLogs(logsData);
+      })
+      .catch(err => setError(err.message || 'Unable to load admin data'))
+      .finally(() => setLoading(false));
+  };
+
+  const loadAdminData = () => {
     setLoading(true);
     setError('');
-    try {
-      const headers = authHeaders();
-      const [bookingsRes, carsRes, damageRes, logsRes] = await Promise.all([
-        fetch(apiUrl('/api/admin/bookings/'), { headers }),
-        fetch(apiUrl('/api/admin/cars/'), { headers }),
-        fetch(apiUrl('/api/admin/damage-reports/'), { headers }),
-        fetch(apiUrl('/api/admin/safety-logs/'), { headers }),
-      ]);
-
-      if (!bookingsRes.ok || !carsRes.ok || !damageRes.ok || !logsRes.ok) {
-        throw new Error('Failed to load admin data');
-      }
-
-      const [bookingsData, carsData, damageData, logsData] = await Promise.all([
-        bookingsRes.json(),
-        carsRes.json(),
-        damageRes.json(),
-        logsRes.json(),
-      ]);
-
-      setBookings(bookingsData);
-      setCars(carsData);
-      setDamageReports(damageData);
-      setLogs(logsData);
-    } catch (err) {
-      setError(err.message || 'Unable to load admin data');
-    } finally {
-      setLoading(false);
-    }
+    return fetchAdminData();
   };
 
   useEffect(() => {
-    loadAdminData();
+    fetchAdminData();
     const interval = setInterval(() => {
       fetch(apiUrl('/api/admin/safety-logs/'), { headers: authHeaders() })
-        .then(res => res.json())
-        .then(setLogs)
+        .then(async res => {
+          if (!res.ok) return;
+          const entries = await res.json();
+          if (Array.isArray(entries)) setLogs(entries);
+        })
         .catch(() => {});
     }, 5000);
     return () => clearInterval(interval);
@@ -112,27 +105,32 @@ export default function AdminDashboard() {
     }));
   };
 
-  const submitBookingUpdate = async (bookingId) => {
-    const payload = bookingEdits[bookingId];
+  const submitUpdate = async (path, payload) => {
     if (!payload) return;
-    await fetch(apiUrl(`/api/admin/bookings/${bookingId}/`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify(payload),
-    });
-    loadAdminData();
+    setError('');
+    try {
+      const response = await fetch(apiUrl(path), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Could not save the update.');
+      }
+      await loadAdminData();
+    } catch (failure) {
+      setError(failure.message || 'Could not save the update.');
+    }
   };
 
-  const submitCarUpdate = async (carId) => {
-    const payload = carEdits[carId];
-    if (!payload) return;
-    await fetch(apiUrl(`/api/admin/cars/${carId}/`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify(payload),
-    });
-    loadAdminData();
-  };
+  const submitBookingUpdate = bookingId => submitUpdate(
+    `/api/admin/bookings/${bookingId}/`, bookingEdits[bookingId]
+  );
+
+  const submitCarUpdate = carId => submitUpdate(
+    `/api/admin/cars/${carId}/`, carEdits[carId]
+  );
 
   return (
     <div className="space-y-10">
@@ -147,14 +145,14 @@ export default function AdminDashboard() {
           </h1>
           <p className="text-zinc-400">Bookings, fleet status, and document verification in one place.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative max-w-full">
             <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search bookings, users, vehicles"
-              className="w-64 bg-slate-900 border border-white/10 rounded-xl py-2.5 pl-9 pr-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="w-64 max-w-full bg-slate-900 border border-white/10 rounded-xl py-2.5 pl-9 pr-3 text-sm text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
           <button
