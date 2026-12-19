@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { Box3, Vector3, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
-export default function FerrariModel({paint='#9c2424', iridescence=0, ...props}) {
+export default function FerrariModel({paint='#800f35', iridescence=0, ...props}) {
   const gltf = useGLTF('/models/ferrari.glb', '/draco/');
   const model = useMemo(()=>{
     const scene=gltf.scene.clone(true);

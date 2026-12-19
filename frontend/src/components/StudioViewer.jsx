@@ -111,7 +111,7 @@ function Exhibit({ view, amount, part, zoom, reset, reduced }) {
 
   return <>
     <Shadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.008, 0]} scale={[3.15, 5.35, 1]} opacity={0.65} />
-    <FerrariModel ref={attach} paint="#237e92" iridescence={0.55} />
+    <FerrariModel ref={attach} />
     <OrbitControls ref={rig} enableZoom={false} enablePan={false} minPolarAngle={0.25} maxPolarAngle={Math.PI / 2 - 0.03} onStart={() => { shot.current.moving = false; }} />
     <mesh rotation-x={-Math.PI / 2} position-y={-0.018} receiveShadow><circleGeometry args={[35, 64]} /><meshStandardMaterial color="#161913" roughness={0.9} envMapIntensity={0.22} /></mesh>
     {[0, 1, 2, 3].map(index => <mesh key={index} visible={false} ref={mesh => { markers.current[index] = mesh; }}><ringGeometry args={[0.8, 1, 24]} /><meshBasicMaterial color="#d6f868" transparent opacity={0.94} depthTest={false} /></mesh>)}

@@ -100,7 +100,7 @@ function Drive({ progress, reduced, studio = false, onReady }) {
       <Road markings={markings} />
       <group ref={car} position={[0.55, 0, 0]}>
         <Shadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]} scale={[2.8, 5.3, 1]} opacity={0.6} />
-        <FerrariModel ref={attachModel} paint="#146bd1" iridescence={0.95} />
+        <FerrariModel ref={attachModel} />
       </group>
       <Environment resolution={128}>
         <Lightformer intensity={4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 5, 1]} />
