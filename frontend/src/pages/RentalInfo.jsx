@@ -15,7 +15,13 @@ export function About() {
     <p>AeroDrive brings the rental fleet, trip estimate and pickup checks into one account.</p>
     <h2>Browse at your own pace.</h2>
     <p>Compare up to three cars by daily rate, range and features. Keep track of your upcoming trips from your reservations.</p>
-    <div className="drive-actions"><Link className="drive-button drive-primary" to="/fleet">Explore the fleet</Link><Link className="drive-button" to="/studio">Visit the 3D studio</Link></div>
+    <p>AeroDrive is a rental prototype. Verification and monitoring are simulated.</p>
+    <div className="drive-actions"><Link className="drive-button drive-primary" to="/fleet">Explore the fleet</Link><Link className="drive-button" to="/studio">Visit the 3D studio</Link><Link className="drive-button" to="/contact">Rental help</Link></div>
+    <details className="drive-credits">
+      <summary>Asset credits and licenses</summary>
+      <p>Lucid photos resized and converted to WebP. <a href="https://commons.wikimedia.org/wiki/File:2022_Lucid_Air_Dream_Edition_(white)_front.jpg">Front</a> and <a href="https://commons.wikimedia.org/wiki/File:2022_Lucid_Air_Dream_Edition_(white)_rear.jpg">rear</a> by DestinationFearFan. <a href="https://commons.wikimedia.org/wiki/File:Lucid_Air_Dream_edition,_IAA_Open_Space_2023,_Munich_(P1120054).jpg">Front trunk</a> by Matti Blume. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+      <p>Ferrari 458 Italia model by <a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6">vicent091036</a> via Three.js. Materials and lighting adapted. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    </details>
   </InformationPage>;
 }
 

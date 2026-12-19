@@ -7,7 +7,8 @@
 }
 .drive-wrap { width: min(calc(100% - 2 * var(--drive-gutter)), 1440px); }
 .drive-paper { color: #151718; }
-.drive-page { padding-top: clamp(32px, 6vw, 88px); font-variant-numeric: tabular-nums; }
+.drive-page { padding-block: clamp(32px, 6vw, 88px) clamp(20px, 4vw, 48px); font-variant-numeric: tabular-nums; }
+.site-main > .drive-studio { flex: 1; }
 .drive-page-heading h1 { font-size: clamp(42px, 6vw, 80px); }
 .drive-button, .drive-card, .drive-summary, .drive-booking { border-radius: 8px; }
 .drive-card { overflow: hidden; }
@@ -25,14 +26,13 @@
 .delivery-header .atelier-monogram span { color: var(--drive-lime); margin-inline: 1px; }
 .delivery-header :is(.atelier-desktop,.atelier-account) { gap: clamp(14px, 2vw, 32px); font-size: .875rem; white-space: nowrap; }
 .delivery-header :is(.atelier-desktop a,.atelier-account a,.atelier-account button,.delivery-reservations) { padding-block: 0; min-height: 44px; display: inline-flex; align-items: center; }
-.delivery-header .atelier-mobile { top: 100%; background: var(--drive-carbon); color: var(--drive-ivory); }
+.delivery-header .atelier-mobile { top: 100%; max-height: calc(100dvh - 68px); overflow-y: auto; background: var(--drive-carbon); color: var(--drive-ivory); }
 .delivery-header .atelier-mobile :is(a,button) { font: inherit; padding: 12px 0; min-height: 44px; }
 .delivery-header .atelier-mobile[hidden], .delivery-header .delivery-header-row > .delivery-reservations { display: none; }
-.delivery-footer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.delivery-footer-row nav a { display: flex; min-height: 44px; align-items: center; }
-.delivery-footer-row h2 { font-size: 1rem; font-weight: 700; }
-.delivery-footer .delivery-disclosure { font-size: .9rem; color: #d7d9d4; }
-.delivery-footer .asset-credit p { margin-block: 0 8px; font-size: .75rem; }
+.drive-credits { border-top: 1px solid var(--drive-light-rule); margin-top: 20px; }
+.drive-credits summary { padding-block: 12px; cursor: pointer; font-weight: 650; }
+.drive-credits p { margin-bottom: 8px; }
+.drive-credits a { text-decoration: underline; }
 .detail-dock { display: none; }
 .studio-intro { padding-block: 48px 0; margin-bottom: 24px; }
 .studio-intro .drive-kicker { margin-bottom: 8px; }
@@ -58,14 +58,12 @@
   .delivery-header-row { gap: 6px; }
   .delivery-header .atelier-logo { font-size: 20px; }
   .delivery-header .delivery-reservations { white-space: nowrap; }
-  .drive-grid, .delivery-footer-row { grid-template-columns: 1fr; }
-  .delivery-footer-row nav { grid-template-columns: repeat(2, 1fr); }
+  .drive-grid { grid-template-columns: 1fr; }
   .drive-summary .detail-reserve { display: none; }
   .detail-dock { display: block; position: sticky; bottom: 0; z-index: 5; background: var(--drive-ivory); padding: 8px var(--drive-gutter) calc(8px + env(safe-area-inset-bottom, 0px)); }
   .detail-dock .drive-button { width: 100%; }
 }
 
-#root .delivery-footer-row h2 { font: 700 1rem var(--drive-body); letter-spacing: 0; }
 .studio-preview { background-size: max(115%, 640px) auto; }
 .studio-preview img { object-fit: cover; }
 .studio-exit .drive-text-button { display: inline-flex; align-items: center; padding-inline: 8px; }

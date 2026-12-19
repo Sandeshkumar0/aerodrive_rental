@@ -14,7 +14,7 @@ export default function Navbar() {
   const linkTo = path => tripPath(path, params);
   const authQuery = ['/login', '/signup'].includes(location.pathname) ? location.search
     : '?' + new URLSearchParams({ redirect: location.pathname + location.search + location.hash });
-  const links = [['Fleet', '/fleet'], ['3D Studio', '/studio'], ['Compare', '/compare'], ['Reserve', '/booking'], ['My reservations', '/reservations']];
+  const links = [['Fleet', '/fleet'], ['3D Studio', '/studio'], ['Compare', '/compare'], ['Reserve', '/booking'], ['My reservations', '/reservations'], ['About', '/about']];
   if (user?.is_admin) links.push(['Admin', '/admin']);
 
   function logout() {

@@ -163,14 +163,14 @@ export default function DriverConsole() {
 
   if (!consoleReady) {
     return (
-      <div className="min-h-screen bg-black text-white p-4 font-mono w-full flex items-center justify-center">
+      <div className="flex-1 bg-black text-white p-4 font-mono w-full flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black text-white p-4 font-mono w-full flex flex-col relative overflow-hidden">
+    <div className="flex-1 bg-black text-white p-4 font-mono w-full flex flex-col relative overflow-hidden">
       
       {/* HUD Background elements */}
       <div className="absolute inset-0 border-[20px] border-zinc-900 pointer-events-none rounded-3xl"></div>

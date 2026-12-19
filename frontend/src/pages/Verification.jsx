@@ -242,7 +242,7 @@ export default function Verification() {
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 flex items-center justify-center relative overflow-hidden">
+    <div className="flex-1 py-8 px-4 flex items-center justify-center relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none"></div>
       
       <div className="w-full max-w-4xl relative z-10">
