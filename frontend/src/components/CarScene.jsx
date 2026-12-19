@@ -33,7 +33,7 @@ function Road({ markings }) {
   );
 }
 
-function Drive({ progress, reduced }) {
+function Drive({ progress, reduced, studio = false }) {
   const car = useRef(null);
   const wheels = useRef([]);
   const markings = useRef(null);
@@ -58,7 +58,7 @@ function Drive({ progress, reduced }) {
     }
 
     camera.position.set(Math.sin(angle) * radius, 2.7 + scroll, -Math.cos(angle) * radius - scroll * 2);
-    cameraTarget.current.set(narrow ? 0.2 : 1.15, 0.6, -scroll * 2 + (narrow ? 0 : 0.95));
+    cameraTarget.current.set(studio ? 0 : narrow ? 0.2 : 1.15, 0.6, -scroll * 2 + (narrow ? 0 : 0.95));
     camera.lookAt(cameraTarget.current);
   });
 
@@ -90,7 +90,7 @@ function Drive({ progress, reduced }) {
 
   return (
     <>
-      <fog attach="fog" args={['#deded5', 14, 33]} />
+      <fog attach="fog" args={[studio ? '#101112' : '#deded5', 14, 33]} />
       <Road markings={markings} />
       <group ref={car} position={[0.55, 0, 0]}>
         <Shadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]} scale={[2.8, 5.3, 1]} opacity={0.6} />
@@ -119,7 +119,7 @@ class SceneBoundary extends Component {
   }
 }
 
-export default function CarScene({ progress, reduced }) {
+export default function CarScene({ progress, reduced, studio = false }) {
   return (
     <SceneBoundary>
       <Canvas
@@ -132,7 +132,7 @@ export default function CarScene({ progress, reduced }) {
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, -4]} intensity={2} />
         <Suspense fallback={null}>
-          <Drive progress={progress} reduced={reduced} />
+          <Drive progress={progress} reduced={reduced} studio={studio} />
         </Suspense>
       </Canvas>
     </SceneBoundary>

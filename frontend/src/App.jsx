@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import MainLayout from './components/MainLayout';
 import AdminLayout from './components/AdminLayout';
-import Home from './pages/Home';
+import { lazy, Suspense } from 'react';
+import Landing from './pages/Landing';
+import './drive.css';
 import CarCatalog from './pages/CarCatalog';
 import MyReservations from './pages/MyReservations';
 import Verification from './pages/Verification';
@@ -12,14 +14,23 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import { AnimatePresence } from 'framer-motion';
 
+const Home = lazy(() => import('./pages/Home'));
+const VehicleDetails = lazy(() => import('./pages/VehicleDetails'));
+const Compare = lazy(() => import('./pages/Compare'));
+const Booking = lazy(() => import('./pages/Booking'));
+
 function App() {
   return (
     <Router>
       <AnimatePresence mode="wait">
-        <Routes>
+        <Suspense fallback={<p className="drive-wrap drive-page" role="status">Loading page…</p>}><Routes>
           <Route element={<MainLayout />}>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Landing />} />
+            <Route path="/studio" element={<Home />} />
             <Route path="/fleet" element={<CarCatalog />} />
+            <Route path="/fleet/:slug" element={<VehicleDetails />} />
+            <Route path="/compare" element={<Compare />} />
+            <Route path="/booking/:id" element={<Booking />} />
             <Route path="/reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
             <Route path="/verify/:bookingId" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
             <Route path="/console/:bookingId" element={<ProtectedRoute><DriverConsole /></ProtectedRoute>} />
@@ -29,7 +40,7 @@ function App() {
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
           </Route>
-        </Routes>
+        </Routes></Suspense>
       </AnimatePresence>
     </Router>
   );

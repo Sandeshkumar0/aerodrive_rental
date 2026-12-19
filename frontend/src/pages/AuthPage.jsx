@@ -1,6 +1,6 @@
 import { apiUrl } from '../api';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { setStoredAuth } from '../auth';
 
 export default function AuthPage({ mode }) {
@@ -12,6 +12,7 @@ export default function AuthPage({ mode }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -31,7 +32,8 @@ export default function AuthPage({ mode }) {
         setError(data.error || 'Authentication failed');
       } else {
         setStoredAuth(data);
-        navigate('/fleet');
+        const redirect = params.get('redirect') || '';
+        navigate(/^\/booking\/\d+(\?|$)/.test(redirect) ? redirect : '/fleet', { replace: true });
       }
     } catch {
       setError('Could not connect. Please try again.');
@@ -76,7 +78,7 @@ export default function AuthPage({ mode }) {
 
         <p className="auth-switch">
           {isSignup ? 'Already have an account?' : 'New to AeroDrive?'}{' '}
-          <Link to={isSignup ? '/login' : '/signup'}>{isSignup ? 'Log in' : 'Sign up'}</Link>
+          <Link to={(isSignup ? '/login' : '/signup') + (params.size ? '?' + params : '')}>{isSignup ? 'Log in' : 'Sign up'}</Link>
         </p>
       </section>
     </div>
