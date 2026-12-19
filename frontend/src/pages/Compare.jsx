@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { FleetState } from '../components/RentalUI';
+import { FleetState, VehiclePhoto } from '../components/RentalUI';
 import { compareIds, slugFor, specs, useFleet, vehicleName } from '../rental';
 
 export default function Compare() {
@@ -28,7 +28,7 @@ export default function Compare() {
       </div>
       {cars.length > 0 && <div className="drive-comparison" tabIndex={0} role="region" aria-label="Vehicle comparison">
         <table>
-          <thead><tr><th scope="col">Specification</th>{cars.map(car => <th key={car.id} scope="col"><img src={car.image_url} alt="" loading="lazy" /><Link to={`/fleet/${slugFor(car)}?${params}`}>{vehicleName(car)}</Link></th>)}</tr></thead>
+          <thead><tr><th scope="col">Specification</th>{cars.map(car => <th key={car.id} scope="col"><VehiclePhoto car={car} lazy /><Link to={`/fleet/${slugFor(car)}?${params}`}>{vehicleName(car)}</Link></th>)}</tr></thead>
           <tbody>{specs.map(([label, read]) => {
             const values = cars.map(car => read(car) ?? 'Not listed');
             return <tr className={new Set(values).size > 1 ? 'drive-different' : undefined} key={label}><th scope="row">{label}</th>{values.map((value, index) => <td key={cars[index].id}>{value}</td>)}</tr>;

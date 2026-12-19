@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { apiUrl } from '../api';
 import { authHeaders, getStoredAuth } from '../auth';
-import { FleetState, TripDates } from '../components/RentalUI';
+import { FleetState, TripDates, VehiclePhoto } from '../components/RentalUI';
 import { price, slugFor, today, useFleet, vehicleName } from '../rental';
 
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
@@ -90,7 +90,7 @@ export default function Booking() {
           </div>
         </>}
       </section>
-      <img className="drive-detail-photo" src={car.image_url} alt={vehicleName(car)} />
+      <VehiclePhoto car={car} />
     </div> : <p>Vehicle not found. <Link to="/fleet">Return to the fleet</Link>.</p>}</FleetState>
   </div></div>;
 }

@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { FleetState } from '../components/RentalUI';
+import { FleetState, VehiclePhoto } from '../components/RentalUI';
 import { compareIds, comparePath, price, slugFor, specs, useFleet, vehicleName } from '../rental';
 
 export default function VehicleDetails() {
@@ -17,7 +17,7 @@ export default function VehicleDetails() {
       <header className="drive-page-heading"><h1>{vehicleName(car)}</h1><p>{car.type}</p></header>
       <div className="drive-detail">
         <div>
-          <img className="drive-detail-photo" src={car.image_url} alt={vehicleName(car)} />
+          <VehiclePhoto car={car} />
           <h2>Vehicle specifications</h2>
           <dl className="drive-data">{specs.map(([label, read]) => {
             const value = read(car);
