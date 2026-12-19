@@ -2,6 +2,8 @@
 
 A car-rental prototype with a React frontend and Django API. The hosted demo is at https://aerodrive-app.vercel.app. Its fleet is sample data; identity verification and driver monitoring are simulated. Do not use real identity documents or rely on the demo for driving safety. OTP email and ImageKit uploads require separate configuration.
 
+[Redesign routes, model scope and verification](docs/redesign.md)
+
 ## Local development
 
 Prerequisites: Python with `venv`, Node.js 22.12+ and npm.
