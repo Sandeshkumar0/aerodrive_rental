@@ -1,6 +1,6 @@
 import { apiUrl } from '../api';
 import { useCallback, useState, useRef, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ShieldAlert, Activity, Power } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import AlertOverlay from '../components/AlertOverlay';
@@ -16,6 +16,10 @@ export default function DriverConsole() {
   const [endOtp, setEndOtp] = useState('');
   const [rideEnded, setRideEnded] = useState(false);
   const [consoleReady, setConsoleReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [cameraStatus, setCameraStatus] = useState('Connecting');
+  const [endError, setEndError] = useState('');
+  const [endBusy, setEndBusy] = useState(false);
   
   const { bookingId } = useParams();
   const navigate = useNavigate();
@@ -41,7 +45,7 @@ export default function DriverConsole() {
   }, []);
 
   const processFrame = useCallback(() => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (!videoRef.current?.videoWidth || !canvasRef.current) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
     canvas.width = videoRef.current.videoWidth;
@@ -89,57 +93,75 @@ export default function DriverConsole() {
   }, [addLog, playBuzzer]);
 
   useEffect(() => {
-    fetch(apiUrl(`/api/booking/${bookingId}/`), { headers: authHeaders() })
-      .then(res => res.json())
-      .then(data => {
-        if (!data.access_granted || data.status !== 'active') {
-          navigate(`/verify/${bookingId}`);
-        } else {
-          setConsoleReady(true);
+    const controller = new AbortController();
+    fetch(apiUrl(`/api/booking/${bookingId}/`), { headers: authHeaders(), signal: controller.signal })
+      .then(async res => {
+        if (res.status === 401) {
+          navigate('/login?redirect=' + encodeURIComponent(`/console/${bookingId}`), { replace: true });
+          return;
         }
+        if (res.status === 404) return setLoadError('Reservation unavailable.');
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data.status === 'active' && data.access_granted) setConsoleReady(true);
+        else navigate(`/verify/${bookingId}`, { replace: true });
       })
-      .catch(() => navigate(`/verify/${bookingId}`));
+      .catch(error => { if (error.name !== 'AbortError') setLoadError('Could not load this reservation.'); });
+    return () => controller.abort();
+  }, [bookingId, navigate]);
 
-    const videoElement = videoRef.current;
-
-    // Setup camera
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => {
-        if (videoRef.current) videoRef.current.srcObject = stream;
-      })
-      .catch(err => console.error(err));
-
-    // Timer
+  useEffect(() => {
+    if (!consoleReady || rideEnded) return;
+    let disposed = false;
+    let stream;
+    let telematics;
     const timer = setInterval(() => setDriveDuration(d => d + 1), 1000);
-    
-    // Telematics loop (4x second)
-    const telematics = setInterval(() => {
-      processFrame();
-    }, 250);
-
+    if (navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(media => {
+          if (disposed || !videoRef.current) {
+            media.getTracks().forEach(track => track.stop());
+            return;
+          }
+          stream = media;
+          videoRef.current.srcObject = stream;
+          setCameraStatus('Live');
+          telematics = setInterval(processFrame, 250);
+        })
+        .catch(() => { if (!disposed) setCameraStatus('Unavailable'); });
+    }
     return () => {
+      disposed = true;
       clearInterval(timer);
       clearInterval(telematics);
-      if (videoElement?.srcObject) {
-        videoElement.srcObject.getTracks().forEach(t => t.stop());
-      }
+      stream?.getTracks().forEach(track => track.stop());
     };
-  }, [bookingId, navigate, processFrame]);
+  }, [consoleReady, rideEnded, processFrame]);
 
   const handleEndRideRequest = async () => {
+    setEndBusy(true);
+    setEndError('');
     try {
-      await fetch(apiUrl('/api/end-ride-otp/'), {
+      const response = await fetch(apiUrl('/api/end-ride-otp/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ booking_id: bookingId })
       });
+      const data = await response.json();
+      if (!response.ok || !data.sent) throw new Error(data.error || 'Could not email a return code.');
+      setEndOtp('');
       setEndRideModal(true);
-    } catch(e) {
-      console.error(e);
+    } catch (error) {
+      setEndError(error.message || 'Could not email a return code.');
+    } finally {
+      setEndBusy(false);
     }
   };
 
-  const confirmEndRide = async () => {
+  const confirmEndRide = async (event) => {
+    event.preventDefault();
+    setEndBusy(true);
+    setEndError('');
     try {
       const res = await fetch(apiUrl('/api/verify-end-ride/'), {
         method: 'POST',
@@ -147,9 +169,13 @@ export default function DriverConsole() {
         body: JSON.stringify({ booking_id: bookingId, otp: endOtp })
       });
       const data = await res.json();
-      if(data.success) setRideEnded(true);
-    } catch(e) {
-      console.error(e);
+      if (!res.ok || !data.success) throw new Error(data.error || 'Could not complete your trip.');
+      setRideEnded(true);
+      setCameraStatus('Off');
+    } catch (error) {
+      setEndError(error.message || 'Could not complete your trip.');
+    } finally {
+      setEndBusy(false);
     }
   };
 
@@ -160,6 +186,12 @@ export default function DriverConsole() {
     const s = (seconds % 60).toString().padStart(2, '0');
     return `${m}:${s}`;
   };
+
+  if (loadError) {
+    return <section className="drive-paper"><div className="drive-wrap drive-page">
+      <h1>{loadError}</h1><Link to="/reservations">Back to reservations</Link>
+    </div></section>;
+  }
 
   if (!consoleReady) {
     return (
@@ -182,7 +214,7 @@ export default function DriverConsole() {
       />
 
       {/* Top Bar */}
-      <div className="flex justify-between items-center bg-zinc-950 p-4 border-b border-zinc-800 relative z-10 mb-4 rounded-t-xl">
+      <div className="flex flex-wrap justify-between items-center gap-4 bg-zinc-950 p-4 border-b border-zinc-800 relative z-10 mb-4 rounded-t-xl">
         <div className="flex items-center space-x-4">
           <Activity className="w-8 h-8 text-emerald-500 animate-pulse" />
           <div>
@@ -212,8 +244,8 @@ export default function DriverConsole() {
           <div className="p-2 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
             <span className="text-xs font-bold text-zinc-400">CAM_01_FRONT_FACING</span>
             <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-              <span className="text-xs text-red-500 font-bold">REC</span>
+              {cameraStatus === 'Live' && <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>}
+              <span className="text-xs text-zinc-300 font-bold">{navigator.mediaDevices?.getUserMedia ? cameraStatus : 'Unavailable'}</span>
             </div>
           </div>
           
@@ -266,7 +298,8 @@ export default function DriverConsole() {
           </div>
 
           <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-            <button onClick={handleEndRideRequest} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded flex items-center justify-center space-x-2 transition-colors">
+            {endError && !endRideModal && <p role="alert" className="mb-3 text-red-300">{endError}</p>}
+            <button disabled={endBusy || rideEnded} onClick={handleEndRideRequest} className="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded flex items-center justify-center space-x-2 transition-colors">
               <Power className="w-5 h-5" />
               <span>END TRIP & LOCK VEHICLE</span>
             </button>
@@ -280,26 +313,26 @@ export default function DriverConsole() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
             <div className="bg-zinc-950 w-full max-w-md p-8 rounded-2xl border border-red-500/50 text-center shadow-[0_0_50px_rgba(239,68,68,0.2)]">
                {!rideEnded ? (
-                 <>
+                 <form onSubmit={confirmEndRide}>
                    <h3 className="text-2xl font-bold text-white mb-2">Confirm Ride End</h3>
                    <p className="text-zinc-400 mb-6">Enter OTP to finish your trip and lock vehicle.</p>
-                   <input type="text" value={endOtp} onChange={e=>setEndOtp(e.target.value)} placeholder="OTP CODE" className="w-full bg-black border border-white/10 rounded-xl py-4 px-4 text-white text-center text-2xl tracking-[0.5em] font-mono mb-6 focus:border-red-500 outline-none" />
+                   <input aria-label="Return code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={endOtp} onChange={e=>setEndOtp(e.target.value)} placeholder="OTP CODE" className="w-full bg-black border border-white/10 rounded-xl py-4 px-4 text-white text-center text-2xl tracking-[0.5em] font-mono mb-6 focus:border-red-500 outline-none" />
+                   {endError && <p role="alert" className="mb-3 text-red-300">{endError}</p>}
                    <div className="flex gap-4">
-                     <button onClick={() => setEndRideModal(false)} className="flex-1 py-3 bg-white/5 text-white rounded-xl hover:bg-white/10 font-bold">Cancel</button>
-                     <button onClick={confirmEndRide} className="flex-1 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-500">End Ride</button>
+                     <button type="button" disabled={endBusy} onClick={() => { setEndRideModal(false); setEndError(''); }} className="flex-1 py-3 bg-white/5 text-white rounded-xl hover:bg-white/10 font-bold">Cancel</button>
+                     <button type="submit" disabled={endBusy || !/^\d{6}$/.test(endOtp)} className="flex-1 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-500">End Ride</button>
                    </div>
-                 </>
+                 </form>
                ) : (
                  <>
                    <div className="w-20 h-20 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
                      <ShieldAlert className="w-10 h-10" />
                    </div>
                    <h3 className="text-3xl font-black text-white mb-2 tracking-widest uppercase">Trip Completed</h3>
-                   <p className="text-zinc-400 mb-6">Your final invoice has been generated.</p>
+                   <p className="text-zinc-400 mb-6">Your reservation is marked complete.</p>
                    <div className="bg-black p-4 rounded-xl border border-white/10 mb-6 text-left font-mono">
                       <div className="flex justify-between text-zinc-300 mb-2"><span>Safety Score:</span> <span className="text-emerald-500 font-bold">{safetyScore}%</span></div>
                       <div className="flex justify-between text-zinc-300 mb-2"><span>Drive Time:</span> <span className="text-white">{formatTime(driveDuration)}</span></div>
-                      <div className="flex justify-between text-zinc-300 font-bold mt-4 pt-4 border-t border-white/10"><span>Final Bill:</span> <span className="text-white">INVOICE SENT</span></div>
                    </div>
                    <button onClick={() => window.location.href = '/reservations'} className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-500 uppercase tracking-widest">Return to Dashboard</button>
                  </>

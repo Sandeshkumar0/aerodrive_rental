@@ -49,6 +49,11 @@ class ReservationLifecycleTests(TestCase):
         self.assertFalse(self.client.get('/api/cars/').json()[0]['availability'])
         self.assertEqual(self.post('/api/book-car/', payload, token).status_code, 409)
         other = self.signup('other@example.invalid')
+        detail_url = f'/api/booking/{booking_id}/'
+        detail = self.client.get(detail_url, HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()['id'], booking_id)
+        self.assertEqual(self.client.get(detail_url, HTTP_AUTHORIZATION=f'Bearer {other}').status_code, 404)
         self.assertEqual(self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'123456'}, other).status_code, 404)
         self.assertEqual(self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'999999'}, token).status_code, 400)
         confirmed = self.post('/api/verify-otp/', {'booking_id':booking_id,'otp':'123456'}, token)

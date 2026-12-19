@@ -448,7 +448,7 @@ def get_booking(request, booking_id):
     if not user:
         return JsonResponse({"error": "Authentication required"}, status=401)
 
-    booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)}, {'_id': 0})
+    booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
     if not booking:
         return JsonResponse({"error": "Booking not found"}, status=404)
     return JsonResponse(booking)
@@ -715,7 +715,16 @@ def end_ride_otp(request):
         booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
         if not booking:
             return JsonResponse({"error": "Booking not found"}, status=404)
-        user_email = booking.get("user_email")
+        if booking.get("status") != "active" or not booking.get("access_granted"):
+            return JsonResponse({"error": "This rental is not active."}, status=409)
+        if not send_mail(
+            subject="AeroDrive - Your Return Code",
+            message=f"Your return code for booking {booking_id} is: {otp}",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=True,
+        ):
+            return JsonResponse({"error": "Could not email your return code. Please try again."}, status=503)
         bookings_collection.update_one(
             {"id": booking_id},
             {"$set": {
@@ -723,8 +732,6 @@ def end_ride_otp(request):
                 "end_ride_otp_expires_at": (timezone.now() + datetime.timedelta(minutes=10)).isoformat()
             }}
         )
-        otp_service.send_mock_sms("+91 98765 43210", otp)
-        _send_booking_otp(user_email, otp, booking_id)
         return JsonResponse({"sent": True, "message": "OTP sent to confirm ride end"})
 
 
@@ -742,11 +749,13 @@ def verify_end_ride(request):
         booking = bookings_collection.find_one({"id": booking_id, "user_id": str(user.id)})
         if not booking:
             return JsonResponse({"error": "Booking not found"}, status=404)
+        if booking.get("status") != "active" or not booking.get("access_granted"):
+            return JsonResponse({"error": "This rental is not active."}, status=409)
         expiry = _parse_expiry(booking.get("end_ride_otp_expires_at"))
         expected = booking.get("end_ride_otp_hash")
         if not expected or not expiry or expiry < timezone.now() or not hmac.compare_digest(expected, _otp_hash(str(otp or ""), booking_id)):
-            return JsonResponse({"error": "Invalid OTP"}, status=400)
-        
+            return JsonResponse({"error": "Invalid or expired return code."}, status=400)
+
         bookings_collection.update_one({"id": booking_id}, {"$set": {"status": "completed"}, "$unset": {"end_ride_otp_hash": "", "end_ride_otp_expires_at": ""}})
         _release_car_for_booking(booking)
         return JsonResponse({"success": True, "message": "Ride completed successfully"})
