@@ -35,7 +35,8 @@ export default function AuthPage({ mode }) {
         const redirect = params.get('redirect') || '';
         const route = redirect.split(/[?#]/, 1)[0];
         const allowed = ['/','/fleet','/compare','/studio','/studio/road','/profile','/reservations'].includes(route)
-          || /^\/(?:booking\/\d+|fleet\/[a-z0-9-]+)$/.test(route);
+          || /^\/(?:booking\/\d+|fleet\/[a-z0-9-]+|(?:verify|console)\/[a-f0-9-]+)$/.test(route)
+          || (route === '/admin' && data.user?.is_admin);
         navigate(allowed ? redirect : '/fleet', { replace: true });
       }
     } catch {

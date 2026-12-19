@@ -3,6 +3,6 @@ import { requireAuth } from '../auth';
 
 export default function ProtectedRoute({ children }) {
   const { pathname, search } = useLocation();
-  const target = ['/profile', '/reservations'].includes(pathname) ? '/login?redirect=' + encodeURIComponent(pathname + search) : '/login';
+  const target = '/login?redirect=' + encodeURIComponent(pathname + search);
   return requireAuth() ? children : <Navigate to={target} replace />;
 }

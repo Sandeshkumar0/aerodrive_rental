@@ -2,7 +2,7 @@ import { apiUrl } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, FileText, Fingerprint, KeySquare, Loader2, Navigation, ShieldCheck, Upload } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { authHeaders } from '../auth';
 
 const FACE_API_CDN = 'https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js';
@@ -21,6 +21,9 @@ const loadScript = (src) => new Promise((resolve, reject) => {
 
 export default function Verification() {
   const { bookingId } = useParams();
+  const [bookingState, setBookingState] = useState('loading');
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const [step, setStep] = useState(1);
   const [otp, setOtp] = useState('');
   const [sendingCode, setSendingCode] = useState(false);
@@ -36,6 +39,25 @@ export default function Verification() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetch(apiUrl(`/api/booking/${bookingId}/`), { headers: authHeaders(), signal: controller.signal })
+      .then(async response => {
+        if (response.status === 401) return setBookingState('expired');
+        if (response.status === 404) return setBookingState('missing');
+        if (!response.ok) throw new Error();
+        const booking = await response.json();
+        if (booking.status === 'active' && booking.access_granted) {
+          navigate(`/console/${bookingId}`, { replace: true });
+        } else {
+          setBookingState(['completed', 'cancelled'].includes(booking.status) ? 'closed' : 'ready');
+        }
+      })
+      .catch(error => { if (error.name !== 'AbortError') setBookingState('error'); });
+    return () => controller.abort();
+  }, [bookingId, navigate]);
+
+  useEffect(() => {
+    if (step !== 2) return;
     // Best-effort face-api.js load; degrade gracefully if CDN/models missing.
     const init = async () => {
       try {
@@ -54,22 +76,28 @@ export default function Verification() {
     };
 
     init();
-  }, []);
+  }, [step]);
 
   useEffect(() => {
-    if (step !== 2 || !navigator.mediaDevices) return;
-    const videoElement = videoRef.current;
-
+    if (step !== 2 || selfieUrl) return;
+    let disposed = false;
+    let stream;
+    if (!navigator.mediaDevices?.getUserMedia) return;
     navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => { if (videoRef.current) videoRef.current.srcObject = stream; })
-      .catch(err => console.error("Camera access denied", err));
-
+      .then(media => {
+        if (disposed || !videoRef.current) {
+          media.getTracks().forEach(track => track.stop());
+          return;
+        }
+        stream = media;
+        videoRef.current.srcObject = stream;
+      })
+      .catch(() => { if (!disposed) setCameraError('Allow camera access in your browser, then reload to take your photo.'); });
     return () => {
-      if (videoElement?.srcObject) {
-        videoElement.srcObject.getTracks().forEach(track => track.stop());
-      }
+      disposed = true;
+      stream?.getTracks().forEach(track => track.stop());
     };
-  }, [step]);
+  }, [step, selfieUrl]);
 
   const resendCode = async () => {
     setSendingCode(true);
@@ -134,6 +162,13 @@ export default function Verification() {
   };
 
   const captureSelfie = async () => {
+    if (selfieUrl) {
+      setCameraReady(false);
+      setCameraError('');
+      setSelfieUrl('');
+      return;
+    }
+    if (!cameraReady || !videoRef.current?.videoWidth) return;
     setIsScanning(true);
     setError('');
 
@@ -241,6 +276,22 @@ export default function Verification() {
     setIsScanning(false);
   };
 
+  if (bookingState !== 'ready') {
+    const messages = {
+      loading: 'Loading reservation…',
+      expired: 'Your session expired.',
+      missing: 'Reservation unavailable.',
+      closed: 'Pickup is closed for this reservation.',
+      error: 'Could not load this reservation. Please try again.',
+    };
+    return <section className="drive-paper"><div className="drive-wrap drive-page">
+      <h1>{messages[bookingState]}</h1>
+      {bookingState === 'expired'
+        ? <Link to={'/login?redirect=' + encodeURIComponent(`/verify/${bookingId}`)}>Log in again</Link>
+        : <Link to="/reservations">Back to reservations</Link>}
+    </div></section>;
+  }
+
   return (
     <div className="flex-1 py-8 px-4 flex items-center justify-center relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none"></div>
@@ -324,10 +375,13 @@ export default function Verification() {
                       {selfieUrl ? (
                         <img src={selfieUrl} alt="Current driver" className="w-full h-full object-cover" />
                       ) : (
-                        <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"></video>
+                        <video ref={videoRef} onLoadedData={() => setCameraReady(true)} autoPlay playsInline muted className="w-full h-full object-cover"></video>
                       )}
                     </div>
-                    <button onClick={captureSelfie} className="w-full py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors flex justify-center items-center space-x-2">
+                    {!navigator.mediaDevices?.getUserMedia
+                      ? <p role="alert">Camera access requires a secure browser connection.</p>
+                      : cameraError && <p role="alert">{cameraError}</p>}
+                    <button disabled={isScanning || (!selfieUrl && !cameraReady)} onClick={captureSelfie} className="w-full py-3 rounded-xl font-bold bg-white/5 hover:bg-white/10 text-white transition-colors flex justify-center items-center space-x-2">
                       {isScanning ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Camera className="w-5 h-5" /><span>{selfieUrl ? 'Retake Photo' : 'Capture Photo'}</span></>}
                     </button>
                   </div>
