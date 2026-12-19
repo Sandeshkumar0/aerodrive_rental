@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { FleetState, TripSearch, VehicleCard } from '../components/RentalUI';
+import { FleetState, VehicleCard } from '../components/RentalUI';
 import { fleetMedia } from '../fleetMedia';
-import { compareIds, comparePath, dateLabel, specs, tripDates, useFleet } from '../rental';
+import { compareIds, comparePath, specs, useFleet } from '../rental';
 
 export default function CarCatalog() {
   const fleet = useFleet();
@@ -20,9 +20,8 @@ export default function CarCatalog() {
     && (!maxPrice || car.price_per_day <= Number(maxPrice)) && (!available || car.availability)
     && (!fuel || fuelFor(car) === fuel)
     && optionalFilters.every(({ key }) => !params.get(key) || String(car[key]) === params.get(key)))
-    .sort((first, second) => Number(Boolean(fleetMedia(second))) - Number(Boolean(fleetMedia(first)));
+    .sort((first, second) => Number(Boolean(fleetMedia(second))) - Number(Boolean(fleetMedia(first))));
   const categories = [...new Set(fleet.cars.map(car => car.type))].sort();
-  const trip = tripDates(params);
   const dates = new URLSearchParams([...params].filter(([key]) => ['pickup', 'return', 'cars'].includes(key)));
   function update(key, value) {
     setParams(current => {
@@ -39,8 +38,6 @@ export default function CarCatalog() {
 
   return <div className="drive-paper"><div className="drive-wrap drive-page">
     <header className="drive-page-heading"><h1>The fleet.</h1><p>Compare daily rates and choose a car for your trip.</p></header>
-    <TripSearch id="fleet-dates" key={dates.get('pickup') + ':' + dates.get('return')} params={params} onSubmit={next => { next.set('available', '1'); setParams(next); }} />
-    {trip && <p className="drive-trip-note">{dateLabel(trip.start)} – {dateLabel(trip.end)}. Availability is current inventory status.</p>}
     <div className="drive-toolbar">
       <label>Category<select value={type} onChange={event => update('category', event.target.value)}><option value="">All categories</option>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Fuel type<select value={fuel} onChange={event => update('fuel', event.target.value)}><option value="">All fuel types</option>{fuels.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -60,7 +57,7 @@ export default function CarCatalog() {
           <button className="drive-text-button" aria-label={`Compare ${car.make} ${car.model}`} aria-pressed={active}
             disabled={!active && selected.length >= 3} onClick={() => toggle(id)}>{active ? 'Selected' : 'Compare'}</button>
         } />;
-      })}</div> : <div><p>No vehicles match these filters.</p><button className="drive-button" onClick={() => document.querySelector('#fleet-dates input')?.focus()}>Change dates</button><button className="drive-button" onClick={() => setParams(dates)}>Clear filters</button></div>}
+      })}</div> : <div><p>No vehicles match these filters.</p><button className="drive-button" onClick={() => setParams(dates)}>Clear filters</button></div>}
     </FleetState>
   </div></div>;
 }

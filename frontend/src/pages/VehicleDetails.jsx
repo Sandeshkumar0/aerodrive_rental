@@ -1,6 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { FleetState, VehiclePhoto } from '../components/RentalUI';
-import { PriceEstimate } from '../components/TripEstimate';
 import { fleetMedia } from '../fleetMedia';
 import { compareIds, comparePath, price, slugFor, specs, tripPath, useFleet, vehicleName } from '../rental';
 
@@ -20,7 +19,15 @@ export default function VehicleDetails() {
       <div className="drive-detail">
         <div>
           <VehiclePhoto car={car} />
-          {fleetMedia(car) && <Link to={tripPath('/', params) + '#cargo'}>Check boot space</Link>}
+          {fleetMedia(car) && <details className="vehicle-cargo">
+            <summary>Check boot space</summary>
+            <dl className="drive-data">
+              <div><dt>Rear trunk</dt><dd>456 L (16.1 cu ft)</dd></div>
+              <div><dt>Front trunk</dt><dd>283 L (10 cu ft)</dd></div>
+            </dl>
+            <img src={fleetMedia(car).frunk} alt="Open front trunk on a Lucid Air Dream Edition" loading="lazy" />
+            <a href={fleetMedia(car).cargoSource}>Published cargo specifications</a>
+          </details>}
           <h2>Vehicle specifications</h2>
           <dl className="drive-data">{specs.map(([label, read]) => {
             const value = read(car);
@@ -29,10 +36,8 @@ export default function VehicleDetails() {
           {typeof car.features === 'string' && car.features && <><h2>Features</h2><p>{car.features}</p></>}
         </div>
         <aside className="drive-summary">
-          <PriceEstimate car={car} params={params} />
           <h2>{price(car.price_per_day)} <small>/ day</small></h2>
           <p>{car.availability ? 'Available to reserve' : 'Currently unavailable'}</p>
-          <p>Estimated distance is charged at {price(10)} per mile. Review your total before confirming.</p>
           {car.availability && <Link className="drive-button drive-primary detail-reserve" to={bookingPath}>Reserve this car</Link>}
           <Link className="drive-button" to={comparePath(comparison, params)}>Compare vehicles</Link>
         </aside>

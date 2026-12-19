@@ -14,7 +14,7 @@ export default function Navbar() {
   const linkTo = path => tripPath(path, params);
   const authQuery = ['/login', '/signup'].includes(location.pathname) ? location.search
     : '?' + new URLSearchParams({ redirect: location.pathname + location.search + location.hash });
-  const links = [['Fleet', '/fleet'], ['3D Studio', '/studio'], ['Compare', '/compare'], ['My reservations', '/reservations']];
+  const links = [['Fleet', '/fleet'], ['3D Studio', '/studio'], ['Compare', '/compare'], ['Reserve', '/booking'], ['My reservations', '/reservations']];
   if (user?.is_admin) links.push(['Admin', '/admin']);
 
   function logout() {
@@ -36,9 +36,9 @@ export default function Navbar() {
       <Link to={linkTo('/')} className="atelier-logo" onClick={() => setOpen(false)}><span className="atelier-monogram" aria-hidden="true">A<span>/</span>D</span>AeroDrive</Link>
       <nav className="atelier-desktop" aria-label="Main navigation">{links.map(navLink)}</nav>
       <div className="atelier-account">{account}</div>
-      <Link className="delivery-reservations" to={linkTo('/reservations')} onClick={() => setOpen(false)}>My reservations</Link>
+      <Link className="delivery-reservations" to={linkTo('/booking')} onClick={() => setOpen(false)}>Reserve</Link>
       <button type="button" className="atelier-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(value => !value)}>{open ? <X /> : <Menu />}</button>
     </div>
-    <nav hidden={!open} id="mobile-navigation" className="atelier-mobile" aria-label="Mobile navigation">{links.filter(([, path]) => path !== '/reservations').map(navLink)}{account}</nav>
+    <nav hidden={!open} id="mobile-navigation" className="atelier-mobile" aria-label="Mobile navigation">{links.filter(([, path]) => path !== '/booking').map(navLink)}{account}</nav>
   </header>;
 }

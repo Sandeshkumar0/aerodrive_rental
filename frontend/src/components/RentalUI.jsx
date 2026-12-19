@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CarFront } from 'lucide-react';
 import { fleetMedia } from '../fleetMedia';
-import { price, slugFor, today, tripDates, vehicleName } from '../rental';
-import { PriceEstimate } from './TripEstimate';
+import { price, slugFor, today, vehicleName } from '../rental';
 
 export function FleetState({ status, retry, children }) {
   if (status === 'loading') return <p role="status">Loading vehicles…</p>;
@@ -31,7 +30,6 @@ export function VehicleCard({ car, compare, search = '' }) {
     <div className="drive-card-body">
       <div className="drive-card-meta"><span>{car.type}</span><span>{car.availability ? 'Available' : 'Unavailable'}</span></div>
       <h3><Link to={path}>{vehicleName(car)}</Link></h3>
-      <PriceEstimate car={car} params={new URLSearchParams(search)} />
       <p className="drive-spec-line">{price(car.price_per_day)} / day <span>{facts.join(' · ')}</span></p>
       <div className="drive-card-actions">
         <Link to={path}>View details <ArrowUpRight size={16} aria-hidden="true" /></Link>
@@ -46,27 +44,4 @@ export function TripDates({ start, end, onStart, onEnd }) {
     <label>Pickup date<input name="pickup" type="date" min={today()} value={start} onChange={event => onStart(event.target.value)} required /></label>
     <label>Return date<input name="return" type="date" min={start || today()} value={end} onChange={event => onEnd(event.target.value)} required /></label>
   </>;
-}
-
-export function TripSearch({ className = '', params, onSubmit, children, id }) {
-  const [start, setStart] = useState(params.get('pickup') || '');
-  const [end, setEnd] = useState(params.get('return') || '');
-  const [error, setError] = useState('');
-  return <form id={id} className={`trip-search ${className}`} noValidate onSubmit={event => {
-    event.preventDefault();
-    const next = new URLSearchParams(params);
-    next.set('pickup', start);
-    next.set('return', end);
-    if (!tripDates(next)) {
-      setError('Choose a pickup date today or later and a return date on or after pickup.');
-      return;
-    }
-    setError('');
-    onSubmit(next);
-  }}>
-    <TripDates start={start} end={end} onStart={value => { setStart(value); setError(''); }} onEnd={value => { setEnd(value); setError(''); }} />
-    <button className="drive-button drive-primary">Find cars <ArrowUpRight size={16} aria-hidden="true" /></button>
-    {children}
-    {error && <p className="drive-error" role="alert">{error}</p>}
-  </form>;
 }

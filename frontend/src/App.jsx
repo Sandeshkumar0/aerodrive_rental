@@ -20,6 +20,7 @@ const Home = lazy(() => import('./pages/Home'));
 const VehicleDetails = lazy(() => import('./pages/VehicleDetails'));
 const Compare = lazy(() => import('./pages/Compare'));
 const Booking = lazy(() => import('./pages/Booking'));
+const ReservationStart = lazy(() => import('./pages/ReservationStart'));
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
             <Route path="/fleet" element={<CarCatalog />} />
             <Route path="/fleet/:slug" element={<VehicleDetails />} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/booking" element={<ReservationStart />} />
             <Route path="/booking/:id" element={<Booking />} />
             <Route path="/reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
             <Route path="/verify/:bookingId" element={<ProtectedRoute><Verification /></ProtectedRoute>} />

@@ -18,10 +18,6 @@
 .trip-estimate strong { font-size: 1.15em; }
 .trip-estimate details { margin-top: 4px; font-size: .9rem; }
 .trip-estimate summary { display: list-item; min-height: 44px; align-content: center; text-decoration: underline; cursor: pointer; }
-.trip-search { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) max-content; gap: 12px 16px; align-items: end; margin-bottom: 16px; }
-.trip-search label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
-#root .trip-search input { width: 100%; min-width: 0; min-height: 48px; padding: 8px; border: 1px solid #80837d; border-radius: 8px; background: #fff; color: #151718; color-scheme: light; }
-.trip-search .drive-error { grid-column: 1/-1; }
 .drive-identity.atelier-header.delivery-header { height: 68px; padding: 0; }
 .delivery-header-row { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .delivery-header .atelier-logo { gap: 10px; }
@@ -32,47 +28,6 @@
 .delivery-header .atelier-mobile { top: 100%; background: var(--drive-carbon); color: var(--drive-ivory); }
 .delivery-header .atelier-mobile :is(a,button) { font: inherit; padding: 12px 0; min-height: 44px; }
 .delivery-header .atelier-mobile[hidden], .delivery-header .delivery-header-row > .delivery-reservations { display: none; }
-.delivery-hero { background: var(--drive-carbon); color: var(--drive-ivory); padding-block: clamp(32px, 6vw, 80px) clamp(32px, 5vw, 64px); }
-.delivery-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 24px; }
-.delivery-copy h1 { font-size: clamp(40px, 5.5vw, 80px); letter-spacing: -.065em; line-height: .98; }
-.delivery-copy em { font-style: normal; color: var(--drive-lime); }
-.delivery-copy p { margin-top: 16px; color: #d5d7d3; max-width: 27rem; font-size: clamp(1rem, 1.4vw, 1.2rem); }
-.delivery-car { margin: 0; min-width: 0; }
-.delivery-bay {
-  position: relative; overflow: hidden; isolation: isolate; aspect-ratio: 1.95;
-  border: 1px solid #363a3b; border-radius: 8px;
-  background: linear-gradient(174deg, transparent 57%, #222624 58%, #323632 100%),
-    linear-gradient(180deg, #1c2022 0 22%, #34383a 22% 25%, #202426 26% 100%);
-}
-.delivery-bay::before { content: ''; position: absolute; inset: 17% 0 auto; height: 6%; background: linear-gradient(90deg, #333838, #7d8179 65%, #494d49); }
-.delivery-bay::after {
-  content: ''; position: absolute; bottom: 10%; right: 9%; width: 15%; height: 2px;
-  background: var(--drive-lime); transform: skewY(-12deg);
-}
-.delivery-car-shadow {
-  position: absolute; inset: 68% 7% 21% 9%; border-radius: 50%; background: #070807; filter: blur(9px); transform: rotate(-1deg);
-}
-.delivery-bay img {
-  position: absolute; display: block; width: 113%; max-width: none; height: auto; left: -7%; top: 55%; transform: translateY(-50%);
-  clip-path: polygon(15.1% 55.8%, 15.3% 48%, 16.4% 46%, 21.1% 44.7%, 31% 41.3%, 39.4% 37.1%, 45.7% 33.2%, 51.8% 31.8%, 57.6% 31.1%, 65.1% 31.1%, 70% 32.3%, 74% 33.9%, 77.2% 36.3%, 79.7% 39.3%, 84.3% 39.4%, 86.2% 40.6%, 87% 41.4%, 86.9% 46.6%, 87.6% 50.9%, 87.1% 54%, 85.4% 56.4%, 82.2% 57.7%, 81.3% 60.4%, 79.6% 61.9%, 76.2% 62.5%, 73.2% 62.4%, 71.3% 61.2%, 69.8% 58.6%, 67% 58.6%, 66.6% 60.8%, 64% 62%, 62.1% 61.9%, 60.8% 60.4%, 40.7% 59.7%, 39.8% 61.3%, 37.9% 62%, 34.8% 62%, 32.5% 61.1%, 30.8% 59.3%, 29.8% 58.3%, 27.6% 58.6%, 26.7% 60.5%, 24.4% 61.6%, 21.7% 61.5%, 20% 60.5%, 18.5% 58%, 16% 57.2%);
-}
-.delivery-car figcaption, .delivery-storage figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 16px; font-size: .875rem; }
-.delivery-car figcaption span { padding-block: 8px; }
-.delivery-car figcaption a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 4px; }
-.delivery-search {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(140px, .7fr) max-content;
-  background: var(--drive-ivory); color: #151718; padding: 16px; margin: 24px 0 0; border-radius: 8px;
-}
-.delivery-search > a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; text-decoration: underline; }
-.delivery-search .drive-primary:hover { background: #151718; color: var(--drive-ivory); }
-.delivery-storage { padding-block: clamp(48px, 7vw, 96px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(20px, 5vw, 72px); border-bottom: 1px solid var(--drive-light-rule); scroll-margin-top: 72px; }
-.delivery-storage h2 { font-size: clamp(36px, 5vw, 64px); line-height: 1.05; letter-spacing: -.05em; }
-.delivery-storage-copy > * + *, .delivery-storage-copy dl { margin-top: 16px; }
-.delivery-storage-copy a:not(.drive-button) { text-decoration: underline; }
-.delivery-storage figure { margin: 0; }
-.delivery-storage figure img { width: 100%; height: clamp(210px, 32vw, 450px); object-fit: contain; background: #e9e8e0; border-radius: 8px; }
-.delivery-storage figcaption { padding-top: 6px; }
-.drive-identity.atelier-footer.delivery-footer { display: block; padding: 48px 0 24px; }
 .delivery-footer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .delivery-footer-row nav a { display: flex; min-height: 44px; align-items: center; }
 .delivery-footer-row h2 { font-size: 1rem; font-weight: 700; }
@@ -89,9 +44,6 @@
 .studio-chapters button, .studio-tools :is(button,select) { min-height: 44px; border-radius: 8px; }
 .studio-tools p { flex-basis: 100%; }
 .studio-canvas, .studio-canvas > div, .studio-canvas canvas { touch-action: pan-y !important; }
-@media (min-width: 851px) and (max-width: 1020px) {
-  .delivery-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 930px) {
   .delivery-header .atelier-desktop, .delivery-header .atelier-account { display: none; }
   .delivery-header .delivery-header-row > .delivery-reservations { display: inline-flex; margin-left: auto; font-size: .8rem; }
@@ -100,30 +52,26 @@
 @media (min-width: 931px) { .delivery-header .atelier-mobile { display: none; } }
 @media (max-width: 850px) {
   .drive-identity.atelier-header.delivery-header { height: 58px; }
-  .delivery-grid { grid-template-columns: 1fr; gap: 20px; }
-  .delivery-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .drive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
   .delivery-header-row { gap: 6px; }
   .delivery-header .atelier-logo { font-size: 20px; }
   .delivery-header .delivery-reservations { white-space: nowrap; }
-  #root .trip-search input { font-size: .875rem; padding-inline: 5px; }
-  .delivery-hero { padding-top: 28px; }
-  .delivery-grid { gap: 16px; }
-  .delivery-car figcaption { font-size: .75rem; }
-  .trip-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trip-search > :is(button,a) { grid-column: 1/-1; justify-content: center; }
-  .delivery-search { margin-top: 12px; }
-  .delivery-storage, .drive-grid, .delivery-footer-row { grid-template-columns: 1fr; }
+  .drive-grid, .delivery-footer-row { grid-template-columns: 1fr; }
   .delivery-footer-row nav { grid-template-columns: repeat(2, 1fr); }
   .drive-summary .detail-reserve { display: none; }
   .detail-dock { display: block; position: sticky; bottom: 0; z-index: 5; background: var(--drive-ivory); padding: 8px var(--drive-gutter) calc(8px + env(safe-area-inset-bottom, 0px)); }
   .detail-dock .drive-button { width: 100%; }
 }
 
-#root .drive-identity :is(a,button):focus-visible, #root .drive-studio :is(a,button,select):focus-visible, #root .delivery-car a:focus-visible { outline-color: var(--drive-lime); }
 #root .delivery-footer-row h2 { font: 700 1rem var(--drive-body); letter-spacing: 0; }
 .studio-preview { background-size: max(115%, 640px) auto; }
 .studio-preview img { object-fit: cover; }
 .studio-exit .drive-text-button { display: inline-flex; align-items: center; padding-inline: 8px; }
+
+.vehicle-cargo { margin-block: 16px; padding: 12px 0; border-block: 1px solid var(--drive-light-rule); }
+.vehicle-cargo summary { cursor: pointer; font-weight: 650; }
+.vehicle-cargo img { display: block; max-height: 340px; width: 100%; object-fit: contain; margin-block: 12px; }
+.vehicle-cargo a { text-decoration: underline; }
+#root .drive-identity :is(a,button):focus-visible, #root .drive-studio :is(a,button,select):focus-visible { outline-color: var(--drive-lime); }
