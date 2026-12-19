@@ -10,6 +10,7 @@ export function FleetState({ status, retry, children }) {
 
 export function VehicleCard({ car, compare, search = '' }) {
   const path = '/fleet/' + slugFor(car) + search;
+  const facts = [car.transmission, car.seats ? car.seats + ' seats' : null, car.range_miles ? car.range_miles + ' mi range' : null].filter(Boolean);
   return <article className="drive-card">
     <Link className="drive-card-image" to={path} aria-label={`View ${vehicleName(car)}`}>
       <img src={car.image_url} alt={vehicleName(car)} loading="lazy" decoding="async" />
@@ -17,7 +18,7 @@ export function VehicleCard({ car, compare, search = '' }) {
     <div className="drive-card-body">
       <div className="drive-card-meta"><span>{car.type}</span><span>{car.availability ? 'Available' : 'Unavailable'}</span></div>
       <h3><Link to={path}>{vehicleName(car)}</Link></h3>
-      <p className="drive-spec-line">{price(car.price_per_day)} / day <span>{car.range_miles ? `${car.range_miles} mi range` : ''}</span></p>
+      <p className="drive-spec-line">{price(car.price_per_day)} / day <span>{facts.join(' · ')}</span></p>
       <div className="drive-card-actions">
         <Link to={path}>View vehicle <ArrowUpRight size={16} aria-hidden="true" /></Link>
         {compare}

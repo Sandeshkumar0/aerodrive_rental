@@ -12,9 +12,13 @@ export default function CarCatalog() {
   const fuel = params.get('fuel') || '';
   const fuelFor = specs.find(([key]) => key === 'Fuel type')[1];
   const fuels = [...new Set(fleet.cars.map(fuelFor).filter(Boolean))].sort();
+  const optionalFilters = [['transmission', 'Transmission'], ['seats', 'Seats']].map(([key, label]) => ({
+    key, label, options: [...new Set(fleet.cars.map(car => car[key]).filter(Boolean).map(String))].sort(),
+  })).filter(filter => filter.options.length);
   const cars = fleet.cars.filter(car => (!type || car.type === type)
     && (!maxPrice || car.price_per_day <= Number(maxPrice)) && (!available || car.availability)
-    && (!fuel || fuelFor(car) === fuel));
+    && (!fuel || fuelFor(car) === fuel)
+    && optionalFilters.every(({ key }) => !params.get(key) || String(car[key]) === params.get(key)));
   const categories = [...new Set(fleet.cars.map(car => car.type))].sort();
   const dates = new URLSearchParams([...params].filter(([key]) => ['pickup', 'return', 'cars'].includes(key)));
   function update(key, value) {
@@ -38,6 +42,7 @@ export default function CarCatalog() {
       <label>Fuel type<select value={fuel} onChange={event => update('fuel', event.target.value)}><option value="">All fuel types</option>{fuels.map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Max rate per day<input type="number" min="0" value={maxPrice} placeholder="Any price" onChange={event => update('price', event.target.value)} /></label>
       <label className="drive-check"><input type="checkbox" checked={available} onChange={event => update('available', event.target.checked ? '1' : '')} /> Available only</label>
+      {optionalFilters.map(({ key, label, options }) => <label key={key}>{label}<select value={params.get(key) || ''} onChange={event => update(key, event.target.value)}><option value="">Any</option>{options.map(value => <option key={value}>{value}</option>)}</select></label>)}
     </div>
     <FleetState {...fleet}>
       <div className="drive-results">
