@@ -16,7 +16,7 @@ export default function MainLayout() {
       <main className="flex-grow flex flex-col">
         <Outlet />
       </main>
-      <Footer />
+      {pathname !== '/' && <Footer />}
     </div>
   );
 }
