@@ -61,7 +61,7 @@ export default function Studio() {
     <header className="drive-wrap drive-page-heading studio-intro">
       <p className="drive-kicker">AeroDrive Studio</p><h1>Under the surface.</h1>
       <p>A closer look at the Ferrari 458 Italia. This licensed showroom model has independently modeled wheels, brakes and steering.</p>
-      <Link className="drive-button" to="/fleet">Skip to rental fleet</Link>
+      <div className="drive-actions"><Link className="drive-button drive-primary" to="/studio/road">Drive the Ferrari</Link><Link className="drive-button" to="/fleet">Skip to rental fleet</Link></div>
     </header>
     <div className={`drive-wrap studio-track${reduced ? ' studio-track-static' : ''}`} ref={track}>
       <div className="studio-sticky">
@@ -97,6 +97,6 @@ export default function Studio() {
       </div>
       <div className="studio-reading">{chapters.map(item => <section key={item.title}><h2>{item.title}</h2><p>{item.copy}</p></section>)}</div>
     </div>
-    <div className="drive-wrap studio-exit"><h2>Find your next drive.</h2><div className="drive-actions"><Link className="drive-button drive-primary" to="/fleet">Browse rental cars</Link><Link className="drive-button" to="/compare">Compare vehicles</Link><Link className="drive-button" to="/studio/road">View the road animation</Link></div></div>
+    <div className="drive-wrap studio-exit"><h2>Find your next drive.</h2><div className="drive-actions"><Link className="drive-button drive-primary" to="/fleet">Browse rental cars</Link><Link className="drive-button" to="/compare">Compare vehicles</Link></div></div>
   </div>;
 }

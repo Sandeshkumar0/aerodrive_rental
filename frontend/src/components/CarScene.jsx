@@ -13,19 +13,19 @@ function Road({ markings }) {
     <group>
       <mesh position={[0, -0.035, -10]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[5.4, 90]} />
-        <meshStandardMaterial color="#252e39" roughness={1} />
+        <meshStandardMaterial color="#343e49" roughness={1} />
       </mesh>
       {[-2.55, 2.55].map(x => (
         <mesh key={x} position={[x, -0.029, -10]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.07, 90]} />
-          <meshBasicMaterial color="#78bdc7" />
+          <meshBasicMaterial color="#c1d4d9" />
         </mesh>
       ))}
       <group ref={markings}>
         {stripePositions.map(z => (
           <mesh key={z} position={[-1.43, -0.028, z]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.085, 1.65]} />
-            <meshBasicMaterial color="#e5c992" />
+            <meshBasicMaterial color="#f2cf85" />
           </mesh>
         ))}
       </group>
