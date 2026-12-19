@@ -1,0 +1,132 @@
+import { Component, Suspense, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import { MathUtils, Vector3 } from 'three';
+import FerrariModel from './FerrariModel';
+
+const wheelNames = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
+const angles = {
+  exterior: [[6.3, 3.1, -7], [0, 0.7, 0]],
+  front: [[3, 2.2, -6.5], [0, 0.55, -0.65]],
+  cabin: [[4.3, 3.4, -0.65], [0, 0.8, 0.15]],
+  handling: [[6.9, 2.7, -5.8], [0, 0.63, 0]],
+  rear: [[5.3, 3.1, 6], [0, 0.65, 0.55]],
+};
+const fallback = <div className="studio-placeholder"><p>3D preview unavailable. The chapter descriptions and fleet remain available below.</p></div>;
+
+class ViewerBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? fallback : this.props.children; }
+}
+
+function Exhibit({ view, amount, part, zoom, reset, reduced }) {
+  const rig = useRef(null);
+  const assemblies = useRef([]);
+  const highlights = useRef([]);
+  const shot = useRef({});
+  const vectors = useRef(null);
+  if (!vectors.current) vectors.current = { position: new Vector3(), target: new Vector3() };
+
+  function attach(group) {
+    if (!group) return;
+    group.updateWorldMatrix(true, true);
+    const markers = [];
+    assemblies.current = wheelNames.flatMap(name => {
+      const wheel = group.getObjectByName(name);
+      if (!wheel) return [];
+      const original = wheel.position.clone();
+      const world = wheel.getWorldPosition(new Vector3());
+      const outward = Math.sign(world.x) * 0.8;
+      const destination = wheel.parent.worldToLocal(world.clone().add(new Vector3(outward, 0, 0)));
+      const rolling = wheel.clone(false);
+      rolling.position.set(0, 0, 0);
+      rolling.rotation.set(0, 0, 0);
+      rolling.scale.setScalar(1);
+      const parts = wheel.children.filter(child => !child.name.startsWith('brake'));
+      wheel.add(rolling);
+      rolling.add(...parts);
+      const offset = destination.sub(original);
+      offset.applyQuaternion(wheel.quaternion.clone().invert()).divide(wheel.scale);
+      markers.push({ anchor: rolling, part: 'wheel', size: 0.32 });
+      const brake = wheel.children.find(child => child.name.startsWith('brake'));
+      if (brake) markers.push({ anchor: brake, part: 'brake', size: 0.11 });
+      return [{ wheel, rolling, parts, offset }];
+    });
+    const steering = group.getObjectByName('steering_wheel');
+    if (steering) markers.push({ anchor: steering, part: 'steering', size: 0.13 });
+    highlights.current = markers.map(marker => ({ ...marker, position: new Vector3() }));
+    return () => {
+      for (const { wheel, rolling, parts } of assemblies.current) {
+        wheel.add(...parts);
+        wheel.remove(rolling);
+      }
+      assemblies.current = [];
+      highlights.current = [];
+    };
+  }
+
+  const markers = useRef([]);
+  useFrame(({ camera, size, invalidate }, delta) => {
+    const orbit = rig.current;
+    if (!orbit) return;
+    const state = shot.current;
+    const nextShot = [view, zoom, reset, size.width, size.height].join('/');
+    const { position, target } = vectors.current;
+    const blend = reduced ? 1 : 1 - Math.exp(-7 * delta);
+    if (state.key !== nextShot) {
+      state.key = nextShot;
+      state.moving = true;
+      const [eye, focus] = angles[view];
+      target.fromArray(focus);
+      const framing = Math.max(1, 1.3 * size.height / size.width);
+      position.fromArray(eye).sub(target).multiplyScalar(framing / zoom).add(target);
+    }
+    if (state.moving) {
+      camera.position.lerp(position, blend);
+      orbit.target.lerp(target, blend);
+      if (camera.position.distanceToSquared(position) + orbit.target.distanceToSquared(target) < 0.00001) {
+        camera.position.copy(position);
+        orbit.target.copy(target);
+        state.moving = false;
+      }
+      orbit.update();
+    }
+    const current = MathUtils.lerp(state.amount ?? 0, amount, blend);
+    state.amount = Math.abs(current - amount) < 0.0001 ? amount : current;
+    for (const { rolling, offset } of assemblies.current) rolling.position.copy(offset).multiplyScalar(state.amount);
+    for (const [index, marker] of markers.current.entries()) {
+      if (!marker) continue;
+      const highlight = highlights.current.filter(item => item.part === part)[index];
+      marker.visible = Boolean(highlight);
+      if (highlight) {
+        highlight.anchor.getWorldPosition(highlight.position);
+        marker.position.copy(highlight.position);
+        marker.scale.setScalar(highlight.size);
+      }
+    }
+    if (state.moving || state.amount !== amount) invalidate();
+  });
+
+  return <>
+    <FerrariModel ref={attach} paint="#237e92" iridescence={0.55} />
+    <OrbitControls ref={rig} enableZoom={false} enablePan={false} minPolarAngle={0.25} maxPolarAngle={Math.PI / 2 - 0.03} onStart={() => { shot.current.moving = false; }} />
+    <mesh rotation-x={-Math.PI / 2} position-y={-0.018} receiveShadow><circleGeometry args={[35, 64]} /><meshStandardMaterial color="#262825" roughness={0.88} /></mesh>
+    {[0, 1, 2, 3].map(index => <mesh key={index} visible={false} ref={mesh => { markers.current[index] = mesh; }}><sphereGeometry args={[1, 18, 12]} /><meshBasicMaterial color="#d6f868" transparent opacity={0.45} wireframe depthTest={false} /></mesh>)}
+    <Environment resolution={128}>
+      <Lightformer intensity={4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[10, 5, 1]} />
+      <Lightformer color="#d0e5fc" intensity={3} position={[5, 2, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[7, 4, 1]} />
+      <Lightformer color="#fff0cc" intensity={2} position={[-4, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
+    </Environment>
+  </>;
+}
+
+export default function StudioViewer(props) {
+  return <ViewerBoundary><Canvas className="studio-canvas" aria-label="Interactive Ferrari 458 Italia model. Drag with a mouse to rotate." dpr={[1, 1.5]} frameloop="demand" fallback={fallback} camera={{ position: [6.3, 3.1, -7], fov: 34, far: 90 }}>
+    <color attach="background" args={['#20221f']} />
+    <fog attach="fog" args={['#20221f', 13, 32]} />
+    <ambientLight intensity={0.9} />
+    <directionalLight position={[3, 5, -4]} intensity={2.1} />
+    <Suspense fallback={null}><Exhibit {...props} /></Suspense>
+  </Canvas></ViewerBoundary>;
+}

@@ -14,6 +14,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import { AnimatePresence } from 'framer-motion';
 
+const Studio = lazy(() => import('./pages/Studio'));
 const Home = lazy(() => import('./pages/Home'));
 const VehicleDetails = lazy(() => import('./pages/VehicleDetails'));
 const Compare = lazy(() => import('./pages/Compare'));
@@ -26,7 +27,8 @@ function App() {
         <Suspense fallback={<p className="drive-wrap drive-page" role="status">Loading page…</p>}><Routes>
           <Route element={<MainLayout />}>
             <Route path="/" element={<Landing />} />
-            <Route path="/studio" element={<Home />} />
+            <Route path="/studio" element={<Studio />} />
+            <Route path="/studio/road" element={<Home />} />
             <Route path="/fleet" element={<CarCatalog />} />
             <Route path="/fleet/:slug" element={<VehicleDetails />} />
             <Route path="/compare" element={<Compare />} />
