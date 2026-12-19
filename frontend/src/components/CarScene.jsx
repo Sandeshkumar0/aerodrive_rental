@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Shadow } from '@react-three/drei';
 import { Vector3 } from 'three';
 import FerrariModel from './FerrariModel';
+import CoastalRoad from './CoastalRoad';
+import { roadX } from './coastalRoute';
 
 const dashSpacing = 3.6;
 const wheelRadius = 0.35;
@@ -33,7 +35,7 @@ function Road({ markings }) {
   );
 }
 
-function Drive({ progress, reduced, studio = false, onReady }) {
+function Drive({ progress, reduced, studio, coastal, onReady }) {
   const car = useRef(null);
   const wheels = useRef([]);
   const markings = useRef(null);
@@ -46,12 +48,27 @@ function Drive({ progress, reduced, studio = false, onReady }) {
 
   const ready = useRef(false);
   useFrame(({ camera, size }) => {
-    if (!car.current || !markings.current) return;
+    if (!car.current || (!coastal && !markings.current)) return;
     if (!ready.current && onReady) {
       ready.current = true;
       onReady(true);
     }
     const scroll = reduced ? 0 : progress.get();
+    if (coastal) {
+      const z = -scroll * 226;
+      const heading = Math.atan2(roadX(z + 1) - roadX(z - 1), 2);
+      const x = roadX(z) + 1.7;
+      const narrow = size.width < 760;
+      const radius = Math.max(11, narrow ? 8 * size.height / size.width : 11);
+      const angle = .63 + .27 * Math.sin(scroll * Math.PI * 3) - heading;
+      car.current.position.set(x, 0, z);
+      car.current.rotation.y = heading;
+      for (const hub of wheels.current) hub.rotation.x = z / wheelRadius;
+      camera.position.set(x + Math.sin(angle) * radius, narrow ? 3.25 : 3.6, z - Math.cos(angle) * radius);
+      cameraTarget.current.set(x + (narrow ? 0 : 2.6), narrow ? -1.35 : .45, z + (narrow ? 0 : 1.8));
+      camera.lookAt(cameraTarget.current);
+      return;
+    }
     const distance = scroll * 65;
     const angle = 0.73 + Math.sin(scroll * Math.PI) * 0.44;
     const narrow = size.width <= 800;
@@ -96,8 +113,8 @@ function Drive({ progress, reduced, studio = false, onReady }) {
 
   return (
     <>
-      <fog attach="fog" args={[studio ? '#101112' : '#deded5', 14, 33]} />
-      <Road markings={markings} />
+      <fog attach="fog" args={[coastal ? '#c6d5c6' : studio ? '#101112' : '#deded5', coastal ? 25 : 14, coastal ? 117 : 33]} />
+      {coastal ? <CoastalRoad /> : <Road markings={markings} />}
       <group ref={car} position={[0.55, 0, 0]}>
         <Shadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]} scale={[2.8, 5.3, 1]} opacity={0.6} />
         <FerrariModel ref={attachModel} />
@@ -125,20 +142,20 @@ class SceneBoundary extends Component {
   }
 }
 
-export default function CarScene({ progress, reduced, studio = false, onReady }) {
+export default function CarScene({ progress, reduced, studio = false, coastal = false, onReady }) {
   return (
     <SceneBoundary>
       <Canvas
         dpr={[1, 1.5]}
         frameloop="demand"
-        camera={{ fov: 36, far: 75 }}
+        camera={{ fov: 36, far: coastal ? 145 : 75 }}
         gl={{ alpha: true, antialias: true }}
         fallback={<div className="scene-fallback">3D preview unavailable</div>}
       >
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, -4]} intensity={2} />
         <Suspense fallback={null}>
-          <Drive progress={progress} reduced={reduced} studio={studio} onReady={onReady} />
+          <Drive progress={progress} reduced={reduced} studio={studio} coastal={coastal} onReady={onReady} />
         </Suspense>
       </Canvas>
     </SceneBoundary>
