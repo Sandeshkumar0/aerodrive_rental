@@ -3,6 +3,7 @@ import MainLayout from './components/MainLayout';
 import AdminLayout from './components/AdminLayout';
 import { lazy, Suspense } from 'react';
 import Landing from './pages/Landing';
+import { About, Contact, Profile, MissingPage } from './pages/RentalInfo';
 import './drive.css';
 import CarCatalog from './pages/CarCatalog';
 import MyReservations from './pages/MyReservations';
@@ -36,6 +37,10 @@ function App() {
             <Route path="/reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
             <Route path="/verify/:bookingId" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
             <Route path="/console/:bookingId" element={<ProtectedRoute><DriverConsole /></ProtectedRoute>} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="*" element={<MissingPage />} />
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
           </Route>

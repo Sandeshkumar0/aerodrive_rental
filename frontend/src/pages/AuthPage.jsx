@@ -33,7 +33,7 @@ export default function AuthPage({ mode }) {
       } else {
         setStoredAuth(data);
         const redirect = params.get('redirect') || '';
-        navigate(/^\/booking\/\d+(\?|$)/.test(redirect) ? redirect : '/fleet', { replace: true });
+        navigate(/^\/booking\/\d+(\?|$)/.test(redirect) || ['/profile', '/reservations'].includes(redirect) ? redirect : '/fleet', { replace: true });
       }
     } catch {
       setError('Could not connect. Please try again.');

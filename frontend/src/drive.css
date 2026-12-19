@@ -153,3 +153,5 @@
   .studio-canvas { touch-action:pan-y !important; }
   .studio-canvas > div,.studio-canvas canvas { touch-action:pan-y !important; }
 }
+.drive-info { max-width:45rem; }
+.drive-info .drive-actions { margin-top:1.25rem; }

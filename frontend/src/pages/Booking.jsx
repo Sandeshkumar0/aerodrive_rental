@@ -18,14 +18,15 @@ export default function Booking() {
   const initialEnd = params.get('return') || '';
   const [start, setStart] = useState(validDate(initialStart) && initialStart >= today() ? initialStart : '');
   const [end, setEnd] = useState(validDate(initialEnd) && initialEnd >= initialStart && initialEnd >= today() ? initialEnd : '');
-  const [distance, setDistance] = useState('100');
+  const [distance, setDistance] = useState(() => /^\d+$/.test(params.get('distance') || '') ? params.get('distance') : '100');
   const [stage, setStage] = useState('dates');
   const [error, setError] = useState('');
+  const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState(null);
   const locked = useRef(false);
   const days = Math.max(1, (Date.parse(end) - Date.parse(start)) / 86400000);
-  const loginReturn = new URLSearchParams({ redirect: location.pathname + '?' + new URLSearchParams({ pickup: start, return: end }) });
+  const loginReturn = new URLSearchParams({ redirect: location.pathname + '?' + new URLSearchParams({ pickup: start, return: end, distance }) });
 
   async function confirm() {
     if (locked.current || !user || !car?.availability) return;
@@ -38,6 +39,11 @@ export default function Booking() {
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ car_id: car.id, start_date: start, end_date: end, distance: Number(distance) }),
       });
+      if (response.status === 401) {
+        setExpired(true);
+        setError('Your session expired. Log in to confirm your reservation.');
+        return;
+      }
       const data = await response.json();
       if (!response.ok || !data.booking_id) throw new Error(data.error || 'Reservation could not be confirmed.');
       setBooking(data);
@@ -79,7 +85,7 @@ export default function Booking() {
           {error && <p className="drive-error" role="alert">{error}</p>}
           <div className="drive-actions">
             <button className="drive-button" disabled={busy} onClick={() => { setError(''); setStage('dates'); }}>Edit trip</button>
-            {user ? <button className="drive-button drive-primary" disabled={busy} onClick={confirm}>{busy ? 'Saving…' : 'Confirm reservation'}</button>
+            {user && !expired ? <button className="drive-button drive-primary" disabled={busy} onClick={confirm}>{busy ? 'Saving…' : 'Confirm reservation'}</button>
               : <Link className="drive-button drive-primary" to={`/login?${loginReturn}`}>Log in to reserve</Link>}
           </div>
         </>}
