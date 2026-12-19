@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiUrl } from './api';
+import { fleetMedia } from './fleetMedia';
 
 export const price = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0,
@@ -35,8 +36,8 @@ export function useFleet() {
 }
 
 export const compareIds = params => [...new Set((params.get('cars') || '').split(',').filter(Boolean))].slice(0, 3);
-export function comparePath(ids) {
-  return ids.length ? `/compare?${new URLSearchParams({ cars: ids.join(',') })}` : '/compare';
+export function comparePath(ids, params) {
+  return tripPath('/compare', params, { cars: ids.join(',') });
 }
 
 export const specs = [
@@ -47,8 +48,44 @@ export const specs = [
   ['Fuel type', car => car.fuel_type || (/electric/i.test(car.type) ? 'Electric' : null)],
   ['Transmission', car => car.transmission],
   ['Seats', car => car.seats],
-  ['Boot capacity', car => car.boot_capacity],
+  ['Boot capacity', car => fleetMedia(car) ? '456 L rear · 283 L front' : car.boot_capacity],
   ['Safety features', car => Array.isArray(car.safety_features) ? car.safety_features.join(', ') : car.safety_features],
   ['Security deposit', car => car.security_deposit == null ? null : price(car.security_deposit)],
   ['Availability', car => car.availability ? 'Available' : 'Currently unavailable'],
 ];
+
+export const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString().slice(0, 10) === value;
+
+export const dateLabel = value => new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium', timeZone: 'UTC',
+}).format(new Date(value));
+
+export const rentalDays = (start, end) => Math.max(1, (Date.parse(end) - Date.parse(start)) / 86400000);
+
+export function tripDates(params) {
+  const start = params?.get('pickup') || '';
+  const end = params?.get('return') || '';
+  return validDate(start) && validDate(end) && start >= today() && end >= start
+    ? { start, end, days: rentalDays(start, end) } : null;
+}
+
+export function tripPath(path, params, extra = {}) {
+  const query = new URLSearchParams();
+  for (const key of ['pickup', 'return', 'cars']) {
+    if (params?.get(key)) query.set(key, params.get(key));
+  }
+  for (const [key, value] of Object.entries(extra)) {
+    if (value) query.set(key, value);
+    else query.delete(key);
+  }
+  return path + (query.size ? '?' + query : '');
+}
+
+export function tripEstimate(car, params, distance = 100) {
+  const dates = tripDates(params);
+  if (!dates) return null;
+  const rental = dates.days * Number(car.price_per_day);
+  const mileage = distance * 10;
+  return { ...dates, rental, distance, mileage, total: rental + mileage };
+}

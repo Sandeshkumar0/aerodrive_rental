@@ -4,6 +4,7 @@ import { IKContext } from 'imagekitio-react'
 import App from './App.jsx'
 import './index.css'
 import './site-theme.css'
+import './delivery.css'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 
 const imagekitUrlEndpoint = import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT

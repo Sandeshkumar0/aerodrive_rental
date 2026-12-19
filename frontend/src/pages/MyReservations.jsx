@@ -1,3 +1,5 @@
+import { VehiclePhoto } from '../components/RentalUI';
+import { dateLabel } from '../rental';
 import { apiUrl } from '../api';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -44,6 +46,7 @@ export default function MyReservations() {
         My <span className="text-emerald-500">Reservations</span>
       </motion.h1>
 
+      <p className="mb-6 text-zinc-300">Open a reservation to request a pickup code. Driver verification is simulated.</p>
       {loading ? (
         <div className="flex justify-center items-center h-64">
           <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
@@ -73,7 +76,7 @@ export default function MyReservations() {
                 className="bg-slate-900 border border-white/10 rounded-3xl overflow-hidden group hover:border-emerald-500/50 transition-colors"
               >
                 <div className="h-48 overflow-hidden relative">
-                  <img src={res.car_image} alt="Car" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <VehiclePhoto car={{ make: res.car_make, model: res.car_model }} lazy />
                   <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider border border-white/10">
                     {res.status}
                   </div>
@@ -83,7 +86,7 @@ export default function MyReservations() {
                   <div className="space-y-3 mb-6">
                     <div className="flex items-center text-zinc-400">
                       <Calendar className="w-5 h-5 mr-3 text-emerald-400" />
-                      <span>{res.start_date} to {res.end_date}</span>
+                      <span>{dateLabel(res.start_date)} – {dateLabel(res.end_date)}</span>
                     </div>
                     <div className="flex items-center text-zinc-400">
                       <Navigation className="w-5 h-5 mr-3 text-emerald-400" />

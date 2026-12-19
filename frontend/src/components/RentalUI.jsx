@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CarFront } from 'lucide-react';
-import { price, slugFor, today, vehicleName } from '../rental';
+import { fleetMedia } from '../fleetMedia';
+import { price, slugFor, today, tripDates, vehicleName } from '../rental';
+import { PriceEstimate } from './TripEstimate';
 
 export function FleetState({ status, retry, children }) {
   if (status === 'loading') return <p role="status">Loading vehicles…</p>;
@@ -9,21 +11,13 @@ export function FleetState({ status, retry, children }) {
   return children;
 }
 
-const demoPhotos = new Set([
-  'photo-1560958089-b8a1929cea89', 'photo-1503376760367-1b072464731c',
-  'photo-1603584173870-7f23fdae1b7a', 'photo-1617531653332-bd46c24f2068',
-  'photo-1555215695-3004980ad54e', 'photo-1619682817481-e994891cd1f5',
-  'photo-1605810230434-7631ac76ec81', 'photo-1620392686861-55bb2436d932',
-  'photo-1611016186353-9af58c69a533',
-]);
-
 export function VehiclePhoto({ car, lazy = false }) {
   const [failedSource, setFailedSource] = useState(null);
-  const source = car.image_url;
-  const illustrative = demoPhotos.has(source?.split('?')[0].split('/').pop());
+  const source = fleetMedia(car)?.front;
   return <div className="drive-vehicle-photo">
-    {!source || failedSource === source ? <div className="drive-photo-missing"><CarFront size={32} aria-hidden="true" /><span>Photo unavailable</span></div>
-      : <><img src={source} alt={illustrative ? '' : vehicleName(car)} loading={lazy ? 'lazy' : undefined} decoding="async" onError={() => setFailedSource(source)} />{illustrative && <span className="drive-photo-credit">Illustrative photo</span>}</>}
+    {!source || failedSource === source
+      ? <div className="drive-photo-missing"><CarFront size={32} aria-hidden="true" /><span>Image unavailable</span></div>
+      : <img src={source} alt={vehicleName(car)} loading={lazy ? 'lazy' : undefined} decoding="async" onError={() => setFailedSource(source)} />}
   </div>;
 }
 
@@ -37,9 +31,10 @@ export function VehicleCard({ car, compare, search = '' }) {
     <div className="drive-card-body">
       <div className="drive-card-meta"><span>{car.type}</span><span>{car.availability ? 'Available' : 'Unavailable'}</span></div>
       <h3><Link to={path}>{vehicleName(car)}</Link></h3>
+      <PriceEstimate car={car} params={new URLSearchParams(search)} />
       <p className="drive-spec-line">{price(car.price_per_day)} / day <span>{facts.join(' · ')}</span></p>
       <div className="drive-card-actions">
-        <Link to={path}>View vehicle <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to={path}>View details <ArrowUpRight size={16} aria-hidden="true" /></Link>
         {compare}
       </div>
     </div>
@@ -51,4 +46,27 @@ export function TripDates({ start, end, onStart, onEnd }) {
     <label>Pickup date<input name="pickup" type="date" min={today()} value={start} onChange={event => onStart(event.target.value)} required /></label>
     <label>Return date<input name="return" type="date" min={start || today()} value={end} onChange={event => onEnd(event.target.value)} required /></label>
   </>;
+}
+
+export function TripSearch({ className = '', params, onSubmit, children, id }) {
+  const [start, setStart] = useState(params.get('pickup') || '');
+  const [end, setEnd] = useState(params.get('return') || '');
+  const [error, setError] = useState('');
+  return <form id={id} className={`trip-search ${className}`} noValidate onSubmit={event => {
+    event.preventDefault();
+    const next = new URLSearchParams(params);
+    next.set('pickup', start);
+    next.set('return', end);
+    if (!tripDates(next)) {
+      setError('Choose a pickup date today or later and a return date on or after pickup.');
+      return;
+    }
+    setError('');
+    onSubmit(next);
+  }}>
+    <TripDates start={start} end={end} onStart={value => { setStart(value); setError(''); }} onEnd={value => { setEnd(value); setError(''); }} />
+    <button className="drive-button drive-primary">Find cars <ArrowUpRight size={16} aria-hidden="true" /></button>
+    {children}
+    {error && <p className="drive-error" role="alert">{error}</p>}
+  </form>;
 }
