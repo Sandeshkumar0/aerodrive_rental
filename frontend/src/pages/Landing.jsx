@@ -16,6 +16,7 @@ export default function Landing() {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [showScene, setShowScene] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const featured = fleet.cars.filter(car => car.availability).slice(0, 3);
 
   useEffect(() => {
@@ -26,8 +27,8 @@ export default function Landing() {
 
   return <div className="drive-home">
     <section className="drive-hero" ref={hero}>
-      <div className="drive-hero-art" aria-hidden="true">
-        {showScene && !reduced && <Suspense><CarScene progress={scrollYProgress} reduced={reduced} studio /></Suspense>}
+      <div className={sceneReady && !reduced ? "drive-hero-art" : "drive-hero-art drive-hero-poster"} aria-hidden="true">
+        {showScene && !reduced && <Suspense><CarScene progress={scrollYProgress} reduced={reduced} studio onReady={setSceneReady} /></Suspense>}
       </div>
       <div className="drive-wrap drive-hero-layout">
         <div className="drive-hero-copy">
@@ -58,7 +59,8 @@ export default function Landing() {
       </div>
     </div>
     <section className="drive-feature"><div className="drive-wrap">
-      <div><h2>Discover what’s underneath.</h2><p>Inspect the Ferrari 458 Italia’s wheel assemblies and cockpit in real time.</p><Link className="drive-button drive-primary" to="/studio">Enter the 3D studio <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+      <div className="drive-feature-content"><h2>Discover what’s underneath.</h2><p>Inspect the Ferrari 458 Italia’s wheel assemblies and cockpit in real time.</p><Link className="drive-button drive-primary" to="/studio">Enter the 3D studio <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+      <img src="/models/road-poster.webp" alt="" loading="lazy" decoding="async" />
     </div></section>
     <section className="drive-paper"><div className="drive-wrap drive-section drive-facts">
       <div><h2>Clear pricing.</h2><p>See the daily rate, estimated mileage charge and total before you confirm.</p></div>

@@ -155,3 +155,20 @@
 }
 .drive-info { max-width:45rem; }
 .drive-info .drive-actions { margin-top:1.25rem; }
+.drive-studio .drive-page-heading p { color:#cccfc3; }
+.studio-current { display:block; padding:.25rem 0 .6rem; }
+.studio-current h2 { font-size:1.15rem; }
+.studio-current p { font-size:.88rem; }
+#root :is(.drive-paper,.drive-home,.drive-studio) :is(h1,h2) { font-family:var(--drive-display); font-weight:700; }
+#root .studio-tools select { color:#f6f5ec; background:#21231e; border-color:#71736d; color-scheme:dark; }
+.studio-sticky { top:5.5rem; }
+.studio-viewport { height:clamp(225px,41svh,490px); }
+.drive-hero-poster { background: var(--drive-carbon) url('/models/road-poster.webp') center / cover no-repeat; }
+.drive-feature > .drive-wrap { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(1rem,5vw,5rem); }
+.drive-feature img { width:100%; aspect-ratio:1.55; object-fit:cover; border:1px solid var(--drive-rule); }
+.drive-identity .asset-credit,.drive-identity.atelier-footer small { color:#b2b5ad; }
+.drive-identity .atelier-desktop a[aria-current] { border-color:var(--drive-lime); }
+@media (max-width:850px) {
+  .drive-hero-poster { background-size:cover; background-position:65% center; }
+  .drive-feature > .drive-wrap { grid-template-columns:1fr; }
+}

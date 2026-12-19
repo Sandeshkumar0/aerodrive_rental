@@ -33,7 +33,7 @@ function Road({ markings }) {
   );
 }
 
-function Drive({ progress, reduced, studio = false }) {
+function Drive({ progress, reduced, studio = false, onReady }) {
   const car = useRef(null);
   const wheels = useRef([]);
   const markings = useRef(null);
@@ -44,7 +44,13 @@ function Drive({ progress, reduced, studio = false }) {
     if (!reduced) return progress.on('change', () => invalidate());
   }, [progress, reduced, invalidate]);
 
+  const ready = useRef(false);
   useFrame(({ camera, size }) => {
+    if (!car.current || !markings.current) return;
+    if (!ready.current && onReady) {
+      ready.current = true;
+      onReady(true);
+    }
     const scroll = reduced ? 0 : progress.get();
     const distance = scroll * 65;
     const angle = 0.73 + Math.sin(scroll * Math.PI) * 0.44;
@@ -119,7 +125,7 @@ class SceneBoundary extends Component {
   }
 }
 
-export default function CarScene({ progress, reduced, studio = false }) {
+export default function CarScene({ progress, reduced, studio = false, onReady }) {
   return (
     <SceneBoundary>
       <Canvas
@@ -132,7 +138,7 @@ export default function CarScene({ progress, reduced, studio = false }) {
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, -4]} intensity={2} />
         <Suspense fallback={null}>
-          <Drive progress={progress} reduced={reduced} studio={studio} />
+          <Drive progress={progress} reduced={reduced} studio={studio} onReady={onReady} />
         </Suspense>
       </Canvas>
     </SceneBoundary>
