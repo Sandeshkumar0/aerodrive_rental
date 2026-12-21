@@ -49,7 +49,7 @@ export default function Verification() {
         if (booking.status === 'active' && booking.access_granted) {
           navigate(`/console/${bookingId}`, { replace: true });
         } else {
-          setBookingState(['completed', 'cancelled'].includes(booking.status) ? 'closed' : 'ready');
+          setBookingState(['completed', 'canceled', 'cancelled'].includes(booking.status) ? 'closed' : 'ready');
         }
       })
       .catch(error => { if (error.name !== 'AbortError') setBookingState('error'); });
