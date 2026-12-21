@@ -1,5 +1,6 @@
 """Small ORM-backed store for the prototype's existing document-shaped records."""
 from django.db import transaction
+from django.db.models import F
 from .models import RentalDocument
 
 
@@ -33,6 +34,17 @@ class Collection:
     def find_one(self, filters):
         row = self._query(filters).first()
         return row.data if row else None
+
+    def lock_one(self, filters):
+        """Serialize changes to this document inside the caller's transaction."""
+        rows = self._query(filters)
+        # An UPDATE acquires a write lock on SQLite as well as PostgreSQL.
+        rows.update(data=F('data'))
+        row = rows.first()
+        return row.data if row else None
+
+    def exists(self, filters):
+        return self._query(filters).exists()
 
     def insert_one(self, document):
         RentalDocument.objects.create(collection=self.name, data=document)

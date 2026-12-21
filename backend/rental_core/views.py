@@ -13,7 +13,6 @@ from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
-from pymongo import ReturnDocument
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
@@ -287,63 +286,62 @@ def book_car(request):
         if not start_date or not end_date:
             return JsonResponse({"error": "Start date and end date are required"}, status=400)
         
-        car = cars_collection.find_one({'id': car_id})
-        if not car:
-            return JsonResponse({"error": "Car not found"}, status=404)
-
-        if not car.get('availability', True):
-            return JsonResponse({"error": "Car is not available"}, status=409)
-        
         try:
             d1 = datetime.date.fromisoformat(start_date)
             d2 = datetime.date.fromisoformat(end_date)
         except (TypeError, ValueError):
             return JsonResponse({"error": "Enter valid pickup and return dates"}, status=400)
+        if d1 < timezone.localdate():
+            return JsonResponse({"error": "Pickup date cannot be in the past"}, status=400)
         if d2 < d1:
             return JsonResponse({"error": "Return date must be on or after pickup"}, status=400)
         start_date, end_date = d1.isoformat(), d2.isoformat()
         days = max(1, (d2 - d1).days)
 
-        total_cost = (car.get('price_per_day', 0) * days) + (distance * 10) 
-        
-        booking_id = str(uuid.uuid4())
-        otp = otp_service.generate_otp()
-
-        # SAFETY: 5-minute expiry (instead of 24h)
-        otp_expires_at = timezone.now() + datetime.timedelta(minutes=5)
-
-        booking = {
-            "id": booking_id,
-            "user_id": user_id,
-            "user_email": user_email,
-            "car_id": car_id,
-            "car_make": car['make'],
-            "car_model": car['model'],
-            "car_image": car['image_url'],
-            "start_date": start_date,
-            "end_date": end_date,
-            "estimated_distance": distance,
-            "total_cost": total_cost,
-            "status": "pending",
-            "access_granted": False,
-            # store only hashed OTP going forward
-            "booking_otp_hash": _otp_hash(otp, booking_id),
-            "booking_otp_expires_at": otp_expires_at.isoformat(),
-            "otp_verified": False,
-            "identity_verified": False,
-            "driver_license_url": "",
-            "driver_selfie_url": "",
-        }
-
         with transaction.atomic():
-            reserved_car = cars_collection.find_one_and_update(
-                {"id": car_id, "availability": True},
-                {"$set": {"availability": False, "reserved_by": user_id, "reserved_booking": booking_id}},
-                return_document=ReturnDocument.AFTER,
-            )
+            car = cars_collection.lock_one({'id': car_id})
+            if not car:
+                return JsonResponse({"error": "Car not found"}, status=404)
+            if car.get('servicing') or not car.get('availability', True):
+                return JsonResponse({"error": "Car is not available"}, status=409)
+            if bookings_collection.exists({
+                "car_id": car_id,
+                "status__in": ["pending", "reserved", "active", "servicing"],
+                "start_date__lte": end_date,
+                "end_date__gte": start_date,
+            }):
+                return JsonResponse({"error": "This car is already booked for one or more of these dates."}, status=409)
 
-            if not reserved_car:
-                return JsonResponse({"error": "Car just got booked by someone else"}, status=409)
+            total_cost = (car.get('price_per_day', 0) * days) + (distance * 10)
+
+            booking_id = str(uuid.uuid4())
+            otp = otp_service.generate_otp()
+
+            # SAFETY: 5-minute expiry (instead of 24h)
+            otp_expires_at = timezone.now() + datetime.timedelta(minutes=5)
+
+            booking = {
+                "id": booking_id,
+                "user_id": user_id,
+                "user_email": user_email,
+                "car_id": car_id,
+                "car_make": car['make'],
+                "car_model": car['model'],
+                "car_image": car['image_url'],
+                "start_date": start_date,
+                "end_date": end_date,
+                "estimated_distance": distance,
+                "total_cost": total_cost,
+                "status": "pending",
+                "access_granted": False,
+                # store only hashed OTP going forward
+                "booking_otp_hash": _otp_hash(otp, booking_id),
+                "booking_otp_expires_at": otp_expires_at.isoformat(),
+                "otp_verified": False,
+                "identity_verified": False,
+                "driver_license_url": "",
+                "driver_selfie_url": "",
+            }
 
             bookings_collection.insert_one(booking)
 
@@ -641,6 +639,10 @@ def verify_documents(request):
     if not booking:
         return JsonResponse({"error": "Booking not found"}, status=404)
 
+    pickup_filter = {"id": booking_id, "status__in": ["pending", "reserved"]}
+    if booking["status"] not in ("pending", "reserved"):
+        return JsonResponse({"error": "This reservation is no longer awaiting pickup"}, status=409)
+
     valid, error = _booking_otp_is_valid(booking, otp)
     if not valid:
         return JsonResponse({"verified": False, "error": error}, status=400)
@@ -663,15 +665,8 @@ def verify_documents(request):
     verified = score > 0.88
 
     if verified:
-        profile, _ = UserProfile.objects.get_or_create(user=user)
-        profile.driver_license_url = license_url
-        profile.driver_selfie_url = selfie_url
-        profile.profile_pic_url = selfie_url
-        profile.is_verified = True
-        profile.save()
-
-        bookings_collection.update_one(
-            {"id": booking_id},
+        activated = bookings_collection.find_one_and_update(
+            pickup_filter,
             {"$set": {
                 "status": "active",
                 "access_granted": True,
@@ -684,6 +679,15 @@ def verify_documents(request):
                 "driver_license_number": license_number,
             }}
         )
+        if not activated:
+            return JsonResponse({"error": "This reservation is no longer awaiting pickup"}, status=409)
+
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        profile.driver_license_url = license_url
+        profile.driver_selfie_url = selfie_url
+        profile.profile_pic_url = selfie_url
+        profile.is_verified = True
+        profile.save()
 
     return JsonResponse({
         "verified": verified,
@@ -774,14 +778,16 @@ def cancel_booking(request, booking_id):
     if not booking:
         return JsonResponse({"error": "Booking not found"}, status=404)
 
-    if booking.get("status") in {"completed", "canceled"}:
-        return JsonResponse({"error": "Booking already closed"}, status=400)
-
-    bookings_collection.update_one(
-        {"id": booking_id},
-        {"$set": {"status": "canceled", "otp_verified": False}},
-    )
-    _release_car_for_booking(booking)
+    with transaction.atomic():
+        cars_collection.lock_one({"id": booking.get("car_id")})
+        updated = bookings_collection.find_one_and_update(
+            {"id": booking_id, "status__in": ["pending", "reserved"]},
+            {"$set": {"status": "canceled", "otp_verified": False, "access_granted": False},
+             "$unset": {"booking_otp_hash": "", "booking_otp_expires_at": ""}},
+        )
+        if not updated:
+            return JsonResponse({"error": "Only pending or reserved bookings can be canceled."}, status=409)
+        _release_car_for_booking(booking)
     return JsonResponse({"success": True, "message": "Booking canceled"})
 
 
