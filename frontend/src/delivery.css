@@ -1,0 +1,75 @@
+:root {
+  --drive-carbon: #101214;
+  --drive-ivory: #f6f5f0;
+  --drive-lime: #d7fa38;
+  --drive-gutter: clamp(20px, 5vw, 72px);
+  --drive-display: var(--drive-body);
+}
+.drive-wrap { width: min(calc(100% - 2 * var(--drive-gutter)), 1440px); }
+.drive-paper { color: #151718; }
+.drive-page { padding-block: clamp(32px, 6vw, 88px) clamp(20px, 4vw, 48px); font-variant-numeric: tabular-nums; }
+.site-main > .drive-studio { flex: 1; }
+.drive-page-heading h1 { font-size: clamp(42px, 6vw, 80px); }
+.drive-button, .drive-card, .drive-summary, .drive-booking { border-radius: 8px; }
+.drive-card { overflow: hidden; }
+.drive-card-image .drive-vehicle-photo img, .drive-comparison .drive-vehicle-photo img { object-fit: contain; }
+.drive-card-actions a, .drive-text-button, .drive-back { min-height: 44px; }
+.drive-back { display: inline-flex; align-items: center; }
+.trip-estimate { margin-block: 8px 16px; }
+.trip-estimate strong { font-size: 1.15em; }
+.trip-estimate details { margin-top: 4px; font-size: .9rem; }
+.trip-estimate summary { display: list-item; min-height: 44px; align-content: center; text-decoration: underline; cursor: pointer; }
+.drive-identity.atelier-header.delivery-header { height: 68px; padding: 0; }
+.delivery-header-row { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.delivery-header .atelier-logo { gap: 10px; }
+.delivery-header .atelier-monogram { padding: 5px 7px; background: transparent; color: var(--drive-ivory); border-color: #666968; font-size: 16px; }
+.delivery-header .atelier-monogram span { color: var(--drive-lime); margin-inline: 1px; }
+.delivery-header :is(.atelier-desktop,.atelier-account) { gap: clamp(14px, 2vw, 32px); font-size: .875rem; white-space: nowrap; }
+.delivery-header :is(.atelier-desktop a,.atelier-account a,.atelier-account button,.delivery-reservations) { padding-block: 0; min-height: 44px; display: inline-flex; align-items: center; }
+.delivery-header .atelier-mobile { top: 100%; max-height: calc(100dvh - 68px); overflow-y: auto; background: var(--drive-carbon); color: var(--drive-ivory); }
+.delivery-header .atelier-mobile :is(a,button) { font: inherit; padding: 12px 0; min-height: 44px; }
+.delivery-header .atelier-mobile[hidden], .delivery-header .delivery-header-row > .delivery-reservations { display: none; }
+.drive-credits { border-top: 1px solid var(--drive-light-rule); margin-top: 20px; }
+.drive-credits summary { padding-block: 12px; cursor: pointer; font-weight: 650; }
+.drive-credits p { margin-bottom: 8px; }
+.drive-credits a { text-decoration: underline; }
+.detail-dock { display: none; }
+.studio-intro { padding-block: 48px 0; margin-bottom: 24px; }
+.studio-intro .drive-kicker { margin-bottom: 8px; }
+.studio-track { padding-bottom: 24px; }
+.studio-preview { background: #20221f url('/models/studio-exterior.webp') center / contain no-repeat; align-content: end; position: relative; isolation: isolate; }
+.studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: -1; background: #20221f; }
+.studio-preview p { background: #20221f; border-radius: 6px; padding: 8px; }
+.studio-interaction-note { margin-top: 8px; color: #ddd; }
+.studio-chapters button, .studio-tools :is(button,select) { min-height: 44px; border-radius: 8px; }
+.studio-tools p { flex-basis: 100%; }
+.studio-canvas, .studio-canvas > div, .studio-canvas canvas { touch-action: pan-y !important; }
+@media (max-width: 930px) {
+  .delivery-header .atelier-desktop, .delivery-header .atelier-account { display: none; }
+  .delivery-header .delivery-header-row > .delivery-reservations { display: inline-flex; margin-left: auto; font-size: .8rem; }
+  .delivery-header .atelier-menu { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+}
+@media (min-width: 931px) { .delivery-header .atelier-mobile { display: none; } }
+@media (max-width: 850px) {
+  .drive-identity.atelier-header.delivery-header { height: 58px; }
+  .drive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .delivery-header-row { gap: 6px; }
+  .delivery-header .atelier-logo { font-size: 20px; }
+  .delivery-header .delivery-reservations { white-space: nowrap; }
+  .drive-grid { grid-template-columns: 1fr; }
+  .drive-summary .detail-reserve { display: none; }
+  .detail-dock { display: block; position: sticky; bottom: 0; z-index: 5; background: var(--drive-ivory); padding: 8px var(--drive-gutter) calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .detail-dock .drive-button { width: 100%; }
+}
+
+.studio-preview { background-size: max(115%, 640px) auto; }
+.studio-preview img { object-fit: cover; }
+.studio-exit .drive-text-button { display: inline-flex; align-items: center; padding-inline: 8px; }
+
+.vehicle-cargo { margin-block: 16px; padding: 12px 0; border-block: 1px solid var(--drive-light-rule); }
+.vehicle-cargo summary { cursor: pointer; font-weight: 650; }
+.vehicle-cargo img { display: block; max-height: 340px; width: 100%; object-fit: contain; margin-block: 12px; }
+.vehicle-cargo a { text-decoration: underline; }
+#root .drive-identity :is(a,button):focus-visible, #root .drive-studio :is(a,button,select):focus-visible { outline-color: var(--drive-lime); }

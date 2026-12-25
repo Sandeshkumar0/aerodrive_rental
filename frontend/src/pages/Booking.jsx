@@ -3,9 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api';
 import { authHeaders, getStoredAuth } from '../auth';
 import { FleetState, TripDates, VehiclePhoto } from '../components/RentalUI';
-import { price, slugFor, today, useFleet, vehicleName } from '../rental';
-
-const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
+import { dateLabel, price, today, tripEstimate, tripPath, useFleet, validDate, vehicleName } from '../rental';
 
 export default function Booking() {
   const { id } = useParams();
@@ -25,8 +23,9 @@ export default function Booking() {
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState(null);
   const locked = useRef(false);
-  const days = Math.max(1, (Date.parse(end) - Date.parse(start)) / 86400000);
-  const loginReturn = new URLSearchParams({ redirect: location.pathname + '?' + new URLSearchParams({ pickup: start, return: end, distance }) });
+  const trip = new URLSearchParams({ pickup: start, return: end, cars: params.get('cars') || '' });
+  const estimate = car && tripEstimate(car, trip, Number(distance));
+  const loginReturn = new URLSearchParams({ redirect: location.pathname + '?' + new URLSearchParams({ pickup: start, return: end, distance, cars: params.get('cars') || '' }) });
 
   async function confirm() {
     if (locked.current || !user || !car?.availability) return;
@@ -57,7 +56,7 @@ export default function Booking() {
   }
 
   return <div className="drive-paper"><div className="drive-wrap drive-page">
-    <Link className="drive-back" to={car ? '/fleet/' + slugFor(car) : '/fleet'}>← Back to vehicle</Link>
+    <Link className="drive-back" to={tripPath('/booking', trip, { distance })}>← Choose another car</Link>
     <header className="drive-page-heading"><h1>{stage === 'saved' ? 'Reservation saved.' : 'Reserve your car.'}</h1>{car && <p>{vehicleName(car)}</p>}</header>
     <FleetState {...fleet}>{car ? <div className="drive-detail">
       <section className="drive-booking" aria-label="Reservation form">
@@ -66,22 +65,22 @@ export default function Booking() {
           <p>Estimated total <strong>{price(booking.total_cost)}</strong></p>
           <p>{booking.otp_sent_to ? 'Open your reservation to enter the pickup code.' : 'Request a pickup code from your reservation.'}</p>
           <Link className="drive-button drive-primary" to="/reservations">View reservations</Link>
-        </> : !car.availability ? <p role="alert">This car is currently unavailable. <Link to="/fleet">Browse other vehicles</Link>.</p>
-        : stage === 'dates' ? <form onSubmit={event => { event.preventDefault(); setStage('review'); }}>
+        </> : !car.availability ? <p role="alert">This car is currently unavailable. <Link to={tripPath('/booking', trip, { distance })}>Choose another car</Link>.</p>
+        : stage === 'dates' || !estimate ? <form onSubmit={event => { event.preventDefault(); if (estimate) setStage('review'); }}>
           <h2>Trip details</h2>
           <TripDates start={start} end={end} onStart={value => { setStart(value); if (end < value) setEnd(''); }} onEnd={setEnd} />
-          <label>Estimated distance (miles)<input type="number" min="0" step="1" required value={distance} onChange={event => setDistance(event.target.value)} /></label>
+          <label>Estimated distance (miles)<input type="number" min="0" max="999999999" step="1" required value={distance} onChange={event => setDistance(event.target.value)} /></label>
           <button className="drive-button drive-primary">Review reservation</button>
         </form> : <>
           <h2>Review reservation</h2>
-          <p>Pickup {start} · Return {end}</p>
+          <p>Pickup {dateLabel(start)} · Return {dateLabel(end)}</p>
           <dl className="drive-data">
-            <div><dt>{days} {days === 1 ? 'day' : 'days'} × {price(car.price_per_day)}</dt><dd>{price(days * car.price_per_day)}</dd></div>
-            <div><dt>{distance} mi × {price(10)}</dt><dd>{price(Number(distance) * 10)}</dd></div>
-            <div><dt>Estimated total</dt><dd><strong>{price(days * car.price_per_day + Number(distance) * 10)}</strong></dd></div>
+            <div><dt>{estimate.days} {estimate.days === 1 ? 'day' : 'days'} × {price(car.price_per_day)}</dt><dd>{price(estimate.rental)}</dd></div>
+            <div><dt>{distance} mi × {price(10)}</dt><dd>{price(estimate.mileage)}</dd></div>
+            <div><dt>Estimated total</dt><dd><strong>{price(estimate.total)}</strong></dd></div>
           </dl>
           {user && <p>Reserving as {user.name} · {user.email}</p>}
-          <p>Pickup requires a verification code and driver checks.</p>
+          <p>Pickup requires a verification code and simulated driver checks.</p>
           {error && <p className="drive-error" role="alert">{error}</p>}
           <div className="drive-actions">
             <button className="drive-button" disabled={busy} onClick={() => { setError(''); setStage('dates'); }}>Edit trip</button>

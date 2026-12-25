@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { FleetState, VehiclePhoto } from '../components/RentalUI';
-import { compareIds, slugFor, specs, useFleet, vehicleName } from '../rental';
+import { compareIds, slugFor, specs, tripPath, useFleet, vehicleName } from '../rental';
 
 export default function Compare() {
   const fleet = useFleet();
@@ -18,7 +18,7 @@ export default function Compare() {
             const next = [...ids];
             if (event.target.value) next[index] = event.target.value;
             else next.splice(index, 1);
-            setParams(next.length ? { cars: next.join(',') } : {});
+            setParams(new URLSearchParams(tripPath('', params, { cars: next.join(',') })));
           }}>
             <option value="">Select a vehicle</option>
             {fleet.cars.filter(car => !ids.includes(String(car.id)) || ids[index] === String(car.id))

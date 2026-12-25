@@ -1,70 +1,75 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useReducedMotion, useScroll } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
-import { FleetState, TripDates, VehicleCard } from '../components/RentalUI';
-import { useFleet } from '../rental';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { tripPath } from '../rental';
+import './CoastalDrive.css';
 
 const CarScene = lazy(() => import('../components/CarScene'));
 
+const chapters = [
+  {
+    id: 'arrival', marker: 'AeroDrive / Electric rentals',
+    title: 'More road. Less routine.',
+    copy: 'Electric cars for short escapes, longer journeys, and everything between.',
+  },
+  {
+    id: 'fleet-guide', marker: 'The fleet',
+    title: 'Find your kind of drive.',
+    copy: 'Compare range, seating, and cargo space before choosing your car.',
+    link: ['/fleet', 'Explore the fleet'],
+  },
+  {
+    id: 'pickup-guide', marker: 'Pickup',
+    title: 'Know what to bring.',
+    copy: 'At pickup, open your reservation for the verification code and follow the driver check. AeroDrive simulates these checks for the demo.',
+    link: ['/about', 'About AeroDrive'],
+  },
+  {
+    id: 'next-stop', marker: 'Your next trip',
+    title: 'Where to next?',
+    copy: 'Choose your car, set your dates, and review the trip total on the reservation page.',
+    link: ['/booking', 'Start a reservation'],
+  },
+];
+
 export default function Landing() {
-  const fleet = useFleet();
-  const hero = useRef(null);
+  const route = useRef(null);
   const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] });
-  const navigate = useNavigate();
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [showScene, setShowScene] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const featured = fleet.cars.filter(car => car.availability).slice(0, 3);
+  const [params] = useSearchParams();
+  const { scrollYProgress } = useScroll({ target: route, offset: ['start 68px', 'end end'] });
+  const drive = useSpring(scrollYProgress, { stiffness: 115, damping: 30, restDelta: .0001 });
 
-  useEffect(() => {
-    if (reduced) return;
-    const timer = window.setTimeout(() => setShowScene(true), 250);
-    return () => window.clearTimeout(timer);
-  }, [reduced]);
-
-  return <div className="drive-home">
-    <section className="drive-hero" ref={hero}>
-      <div className={sceneReady && !reduced ? "drive-hero-art" : "drive-hero-art drive-hero-poster"} aria-hidden="true">
-        {showScene && !reduced && <Suspense><CarScene progress={scrollYProgress} reduced={reduced} studio onReady={setSceneReady} /></Suspense>}
-      </div>
-      <div className="drive-wrap drive-hero-layout">
-        <div className="drive-hero-copy">
-          <h1>More road.<br /><em>Less routine.</em></h1>
-          <p>Find an electric rental for your next trip. Compare daily rates, choose your dates and reserve online.</p>
-          <div className="drive-actions">
-            <Link className="drive-button drive-primary" to="/fleet">Explore the fleet <ArrowUpRight size={18} aria-hidden="true" /></Link>
-            <Link className="drive-button drive-inverse" to="/studio">Experience in 3D</Link>
+  return <div className="coastal-drive" ref={route}>
+    <div className="coastal-stage" aria-hidden="true">
+      {!reduced && <Suspense fallback={null}>
+        <CarScene progress={drive} coastal onReady={setSceneReady} />
+      </Suspense>}
+      {(!sceneReady || reduced) && <picture className="coastal-poster">
+        <source media="(max-width: 759px)" srcSet="/models/coastal-mobile.webp" />
+        <img src="/models/coastal-desktop.webp" alt="" fetchPriority="high" />
+      </picture>}
+      <div className="coastal-veil" />
+    </div>
+    {chapters.map(({ id, marker, title, copy, link }, index) => {
+      const Heading = index ? 'h2' : 'h1';
+      return <section className="coastal-chapter" id={id} key={id} aria-labelledby={id + '-heading'}>
+        <div className="coastal-inner">
+          <div className="coastal-copy">
+            <p className="coastal-marker"><span />{marker}</p>
+            <Heading id={id + '-heading'}>{title}</Heading>
+            <p className="coastal-summary">{copy}</p>
+            {link
+              ? <Link className="coastal-link" to={tripPath(link[0], params)}>{link[1]} <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              : <a className="coastal-link" href="#fleet-guide">Scroll to drive <ArrowDown size={17} aria-hidden="true" /></a>}
           </div>
         </div>
-        <small className="drive-hero-credit">Ferrari 458 Italia · Studio showcase</small>
-      </div>
-    </section>
-    <div className="drive-paper">
-      <div className="drive-wrap">
-        <form className="drive-search" onSubmit={event => {
-          event.preventDefault();
-          navigate(`/fleet?${new URLSearchParams({ pickup: start, return: end, available: '1' })}`);
-        }}>
-          <h2>Plan your rental.</h2>
-          <TripDates start={start} end={end} onStart={value => { setStart(value); if (end < value) setEnd(''); }} onEnd={setEnd} />
-          <button className="drive-button drive-primary">Search vehicles <ArrowUpRight size={16} aria-hidden="true" /></button>
-        </form>
-        <section className="drive-section">
-          <div className="drive-section-head"><h2>From the fleet.</h2><Link className="drive-button" to="/fleet">View all vehicles</Link></div>
-          <FleetState {...fleet}>{featured.length ? <div className="drive-grid">{featured.map(car => <VehicleCard key={car.id} car={car} />)}</div> : <p>No cars are currently available.</p>}</FleetState>
-        </section>
-      </div>
+      </section>;
+    })}
+    <div className="coastal-instrument">
+      <div className="coastal-track" aria-hidden="true"><motion.span style={{ scaleX: scrollYProgress }} /></div>
+      <span>Ferrari 458 Italia · 3D showcase</span>
     </div>
-    <section className="drive-feature"><div className="drive-wrap">
-      <div className="drive-feature-content"><h2>Discover what’s underneath.</h2><p>Inspect the Ferrari 458 Italia’s wheel assemblies and cockpit in real time.</p><Link className="drive-button drive-primary" to="/studio">Enter the 3D studio <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
-      <img src="/models/road-poster.webp" alt="" loading="lazy" decoding="async" />
-    </div></section>
-    <section className="drive-paper"><div className="drive-wrap drive-section drive-facts">
-      <div><h2>Clear pricing.</h2><p>See the daily rate, estimated mileage charge and total before you confirm.</p></div>
-      <div><h2>Pickup verification.</h2><p>Find your reservation, request your pickup code and review the driver checks from your account.</p></div>
-    </div></section>
   </div>;
 }

@@ -33,7 +33,11 @@ export default function AuthPage({ mode }) {
       } else {
         setStoredAuth(data);
         const redirect = params.get('redirect') || '';
-        navigate(/^\/booking\/\d+(\?|$)/.test(redirect) || ['/profile', '/reservations'].includes(redirect) ? redirect : '/fleet', { replace: true });
+        const route = redirect.split(/[?#]/, 1)[0];
+        const allowed = ['/','/fleet','/compare','/studio','/studio/road','/profile','/reservations'].includes(route)
+          || /^\/(?:booking\/\d+|fleet\/[a-z0-9-]+|(?:verify|console)\/[a-f0-9-]+)$/.test(route)
+          || (route === '/admin' && data.user?.is_admin);
+        navigate(allowed ? redirect : '/fleet', { replace: true });
       }
     } catch {
       setError('Could not connect. Please try again.');

@@ -1,5 +1,5 @@
-import { Component, Suspense, useCallback, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Component, Suspense, useCallback, useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Shadow } from '@react-three/drei';
 import { Box3, MathUtils, Vector3 } from 'three';
 import FerrariModel from './FerrariModel';
@@ -12,15 +12,23 @@ const angles = {
   handling: [[5.7, 2.5, -5.1], [0, 0.63, 0]],
   rear: [[5.3, 3.1, 6], [0, 0.65, 0.55]],
 };
-const fallback = <div className="studio-placeholder"><p>3D preview unavailable. The chapter descriptions and fleet remain available below.</p></div>;
+function StudioGallery({ view }) {
+  const angle = view === 'cabin' || view === 'rear' ? view : 'exterior';
+  return <div className="studio-placeholder studio-preview">
+    <img src={`/models/studio-${angle}.webp`} alt={`Burgundy Ferrari 458 Italia, ${angle} view`} />
+    <p role="status">3D unavailable. Showing a still image.</p>
+  </div>;
+}
 
 class ViewerBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? fallback : this.props.children; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 function Exhibit({ view, amount, part, zoom, reset, reduced }) {
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => { invalidate(); }, [view, amount, part, zoom, reset, reduced, invalidate]);
   const rig = useRef(null);
   const assemblies = useRef([]);
   const highlights = useRef([]);
@@ -114,7 +122,7 @@ function Exhibit({ view, amount, part, zoom, reset, reduced }) {
     <FerrariModel ref={attach} />
     <OrbitControls ref={rig} enableZoom={false} enablePan={false} minPolarAngle={0.25} maxPolarAngle={Math.PI / 2 - 0.03} onStart={() => { shot.current.moving = false; }} />
     <mesh rotation-x={-Math.PI / 2} position-y={-0.018} receiveShadow><circleGeometry args={[35, 64]} /><meshStandardMaterial color="#161913" roughness={0.9} envMapIntensity={0.22} /></mesh>
-    {[0, 1, 2, 3].map(index => <mesh key={index} visible={false} ref={mesh => { markers.current[index] = mesh; }}><ringGeometry args={[0.8, 1, 24]} /><meshBasicMaterial color="#d6f868" transparent opacity={0.94} depthTest={false} /></mesh>)}
+    {[0, 1, 2, 3].map(index => <mesh key={index} visible={false} ref={mesh => { markers.current[index] = mesh; }}><ringGeometry args={[0.8, 1, 24]} /><meshBasicMaterial color="#d6f868" transparent opacity={0.94} depthTest /></mesh>)}
     <Environment resolution={128}>
       <Lightformer intensity={4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[10, 5, 1]} />
       <Lightformer color="#d0e5fc" intensity={3} position={[5, 2, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[7, 4, 1]} />
@@ -124,7 +132,8 @@ function Exhibit({ view, amount, part, zoom, reset, reduced }) {
 }
 
 export default function StudioViewer(props) {
-  return <ViewerBoundary><Canvas className="studio-canvas" aria-label="Interactive Ferrari 458 Italia model. Drag with a mouse to rotate." dpr={[1, 1.5]} frameloop="demand" fallback={fallback} camera={{ position: [4.8, 2.5, -5.8], fov: 34, far: 90 }}>
+  const fallback = <StudioGallery view={props.view} />;
+  return <ViewerBoundary fallback={fallback}><Canvas className="studio-canvas" aria-label="Interactive Ferrari 458 Italia model. Drag with a mouse to rotate." dpr={[1, 1.5]} frameloop="demand" fallback={fallback} camera={{ position: [4.8, 2.5, -5.8], fov: 30, far: 90 }}>
     <color attach="background" args={['#20221f']} />
     <fog attach="fog" args={['#20221f', 13, 32]} />
     <ambientLight intensity={0.9} />
